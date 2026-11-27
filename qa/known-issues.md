@@ -1,0 +1,179 @@
+---
+outline: [2, 3]
+---
+
+# 已知限制与待确认事项
+
+这里如实列出当前版本（0.1.0）的限制、尚未验证的假设与待确认的问题，依据 `docs/progress.md`、`docs/decisions.md`（D-xxx）与规格第 9 章（A-xx 假设、Q-xx 待确认），以及编写本文档时对代码的核对。每条给出状态与临时办法。编写文档时发现并已在 0.1.0 中修复的问题见文末 [已修复](#fixed)。
+
+状态说明：**假设**——按推断实现，未在真实环境核实；**待确认**——需要用户或真实环境给出结论；**未实现**；**未实测**；**已知问题**——行为与预期不符。
+
+## 真实平台相关 {#platform}
+
+### 部分平台接口是推断出来的 {#wire-formats}
+
+| 项目 | 状态 | 说明 | 临时办法 |
+| --- | --- | --- | --- |
+| 平台开发接口整体（A-01、D-004） | 假设 | 平台接口没有公开契约，按公开参考仓库中观察到的行为实现（`.htm` 路径、`{code, message, data}` 应答、五步登录、`versionMac`、原生设计器接口）。全部集中在 `provider-api/src/contract/v2.ts` | 先用沙箱；M3 用 `gpilot sandbox record` 录制真实平台后按 `gpilot sandbox calibrate` 报告校准（见 [真实环境录制与校准](/guide/real-environment)） |
+| 平台语法错误的报文形态、`saveFunInfo opt=edit`、应答体细节（D-004） | 假设 | 参考仓库中没有证据 | 同上 |
+| 知识库 REST 报文字段与认证头（D-015） | 假设 | 字段映射集中在 `knowledge/src/wire.ts`，认证头假设为 `X-API-Key` | 连不上时先用内置规则包；提供知识库地址与 Key 后可运行 `GPILOT_LIVE=1` 在线测试核实 |
+| docs.guthon.com 的页面结构（A-06、D-002、D-015） | 假设 | 开发环境无法访问该站，API 目录解析器按推测的版式编写 | 在能访问的机器上执行 `pnpm build:apicat --fetch` 校准 |
+| 真实平台只读在线测试 | 未运行 | `GPILOT_LIVE=1 pnpm test:live` 只对沙箱试跑过 | 有真实环境（Q-01）后按 `docs/m3-runbook.md` 执行 |
+
+### 新建对象的部分接口是假设 {#assumed-create}
+
+| 项目 | 状态 | 说明 |
+| --- | --- | --- |
+| 新建页面 / 服务组件（`savePages.htm`）、新建过程函数（`saveFunInfo opt=new`） | 有依据 | |
+| 新建过程包、表、视图、菜单节点（`saveProc.htm`、`tables/saveTable.htm`、`views/saveView.htm`、`models/saveModule.htm`） | **假设**（D-024） | 真实平台上可能失败或行为不同，待 M3 录制校准 |
+| 用已有 pageId 调 `savePages.htm` 修改页面基本信息（如 runInTran） | 假设 | |
+| 新建的幂等标记 `gpilotIdem` | 假设 | 沙箱会保存，真实平台大概率忽略；新进程重试时按自然键回读判定，从不认领不是自己创建的对象 |
+
+临时办法：真实环境中新建过程包、表、视图、菜单前先在沙箱演练；失败时可在平台上手工创建，再 `gpilot pull` 纳入。
+
+### 保存探针能否启用（Q-02） {#save-probe}
+
+状态：**待确认**。机制已实现但默认关闭：只有 `validate.saveProbe: true` 且配置了 `validate.probeTarget` 时才运行。它是绕过 stage → plan → 人确认 → push 的真实写入，启用前须在真实环境核实存在可安全反复保存的临时对象，且保存不会触发编译、发布、通知或版本历史（D-029）。临时办法：保持关闭，以推送时平台返回的 PLT001 诊断为准。
+
+### 低于 2.0.0 / 202611101305 的平台只读
+
+状态：设计如此。版本低于写入门槛时登录成功但只开放读取与解释，写入报 `PLATFORM_VERSION_UNSUPPORTED`。
+
+## 安装与平台支持 {#platforms}
+
+| 项目 | 状态 | 说明 / 临时办法 |
+| --- | --- | --- |
+| Windows、macOS 单文件产物 | 未实测 | 只有 linux-x64 在无 Node 环境实测通过（D-021、progress T1.10）。可从源码运行（Node ≥ 20 + pnpm） |
+| `install.ps1` | 未实测 | |
+| Windows 上 `gpilot update` 的替换流程 | 未实测 | 设计为先把运行中的 exe 改名为 `gpilot.old.exe` 再移入新文件（D-028） |
+| CI 三平台矩阵 | 未在 GitHub 上实际跑过 | |
+| 发布渠道与签名密钥（Q-03） | 待确认 | 没有默认发布地址，安装与更新都要显式给 `GPILOT_RELEASE_URL` / `--from`；内置受信公钥是**测试密钥**（私钥已丢弃），`gpilot release verify` 会提示。正式发布前必须替换 |
+| 单文件体积 | 设计取舍 | 80 MB 目标按下载用的 `.gz` 衡量（约 55 MB）；解压后约 116 MB，Bun 运行时本身约 107 MB（D-021） |
+| install.sh 没有 openssl 时的后备 | 较弱 | 哈希与已签名清单一致后由下载的程序自校验签名；`GPILOT_REQUIRE_OPENSSL=1` 可禁止这一后备 |
+| `gpilot update` 的并发锁 | 已知限制 | “先检查后写入”，同时启动两个更新可能竞争；旧的资源解压目录不自动删除（D-028） |
+| `gpilot update` 经 HTTPS 代理下载 | 已知限制 | Node 的 fetch 不读代理环境变量（Bun 的会），从源码运行时不走代理 |
+| 多人共用同一项目目录（共享盘，Q-04） | 不支持（默认） | 每人在自己的机器上建项目 |
+
+## 客户端 {#clients}
+
+| 项目 | 状态 | 说明 / 临时办法 |
+| --- | --- | --- |
+| 桌面应用与 CLI 共用配置（A-07） | 假设，未核实 | Claude 桌面应用中的 Code 是否读 `.mcp.json`、`CLAUDE.md`、`.claude/`；Codex 桌面应用是否读 `~/.codex/config.toml` 与 `AGENTS.md`。四个客户端的人工验收（T0.17）尚未进行 |
+| CodeBuddy 的项目级 MCP 配置路径 `.codebuddy/mcp.json` | 假设 | Codex、CodeBuddy 桌面应用的安装路径也是推断（D-012）。不生效时请在 CodeBuddy 中手动添加 MCP 服务 `gpilot mcp`（绝对路径），并反馈 |
+| CodeBuddy 的扩展目录 `~/.codebuddy/extensions`（用于检测官方插件） | 假设 | D-029 |
+| 自动评测的 `claude -p` / `codex exec` 参数与输出解析 | 未验证 | 见下文评测 |
+
+### 钩子只覆盖 Claude Code {#hook-coverage}
+
+状态：**已知限制**。
+
+- PreToolUse 钩子（拒绝写 `.pilot/`、拒绝 Agent 执行 `sync confirm / push`、`task done`、`learn approve / reject`）只写入 Claude Code 的 `.claude/settings.json`。它按子命令匹配，不论以 `gpilot`、`pnpm gpilot` 还是 `node …/bin.ts` 调用。
+- Codex、CodeBuddy、VS Code 中这些约束只写在入口文件中，靠 Agent 遵守，并依靠客户端自己对终端命令的确认；在这些客户端里，能执行终端命令的 Agent 技术上可以运行 `gpilot sync push <计划号> --yes`。
+
+临时办法：在非 Claude Code 客户端中，对 Agent 发起的终端命令保持逐条确认（不要对 shell 命令开“始终允许”）；需要最强约束时使用 Claude Code。
+
+### 客户端内推送时 DDL 不是单独的弹窗
+
+状态：**已知限制**。完整权限下，`guthon_sync push` 带 `ddl: true` 时，引擎在同一次调用中签发主令牌与 DDL 令牌，DDL 的授权就是你在那一次确认弹窗中看到的 `ddl: true` 参数，而不是第二个弹窗。终端中的 `gpilot sync push --ddl`（不加 `--yes`）才会单独再问一次。临时办法：批准 push 前看清参数里是否有 `ddl: true` 以及计划中的高风险 DDL；对表结构变更优先在终端推送。
+
+### 官方插件共存未在真实 VS Code 中验证 {#official-plugin}
+
+状态：**未实测**（T3.3 部分完成）。`.gss` 关联到官方插件语言 `guthonscript` 的逻辑已实现并测试；真实 VS Code 中的高亮、以及“经官方插件修改并保存到平台后 `gpilot pull` 三方合并”的验证尚未做。
+
+## 校验与目录数据 {#validation}
+
+| 项目 | 状态 | 说明 / 临时办法 |
+| --- | --- | --- |
+| 内置规则包是临时包 | 未达验收 | `builtin-rules.json` 为 `provenance: provisional` 的 26 条规则（L0 8 条、L1 18 条），只来自规格自身的硬性约束，不是线上知识库约 66 条规则的快照（D-015）。接入知识库后以知识库为准 |
+| GSS 文法覆盖不全 | 设计取舍 | 未证实的语法（词运算符、map / list 字面量、字符串内插值、`#macro` 等）宽松处理，无法识别的构造报 GSS101 warning 而不是 error（D-003） |
+| GSS201 的隐含变量表 | 未核实 | 因此 GSS201 只是 warning；参数元数据未知的过程函数跳过 GSS201（D-020） |
+| 种子缺陷中只有 BUG-3 能被静态发现 | 设计如此 | 其余四个是业务逻辑问题，需要沙箱解释器或人工验证（D-020） |
+| 规则 BUILTIN-L1-16“菜单只指向已存在的页面”（lint REF403，适用 MENU） | 未生效 | 引用检查目前只对过程函数、服务组件、页面运行，不检查菜单 |
+
+### API 目录是种子数据 {#apicat}
+
+状态：**未达验收**（progress T0.9）。随程序提供的 `apicat.json` 依据公开参考仓库的补全数据整理（服务端 548、前端 434、SQL 23 条），不是 docs.guthon.com 的解析结果。`guthon_api_ref` 可能查不到真实存在的函数，API301 / API302 可能误报或漏报。临时办法：以平台保存结果为准；误报请反馈。
+
+### 调用同一任务中新建的过程函数报 REF403 {#ref403-drafts}
+
+状态：**已知缺口**（D-031）。校验不认识尚未创建的函数草稿。临时办法：分两次推送——先推送新函数，创建成功后再提交调用它的代码。
+
+## 数据库 {#database}
+
+| 项目 | 状态 | 说明 |
+| --- | --- | --- |
+| Oracle、SQL Server | 未实现 | 配置中可以写 `dialect: oracle / sqlserver`，但查询会被拒绝（`INVALID_INPUT`，`data.rule: DIALECT_UNSUPPORTED`）。只支持 MySQL 与 PostgreSQL（已对真实容器测试） |
+| 会写数据的自定义函数 | 由只读事务兜底 | 关键字与函数黑名单无法覆盖所有自定义函数，最终依赖只读事务（D-025）。务必使用只读账号 |
+| 没有保存数据库密码的命令 | 已知限制 | 没有 gpilot 命令把数据库密码写进凭据库。用系统凭据库工具（服务名 `guthon-pilot`）或环境变量 `GPILOT_CRED_<引用名>` 提供，见 [只读数据库核对](/guide/database) |
+
+## 同步与工作流 {#sync}
+
+| 项目 | 状态 | 说明 / 临时办法 |
+| --- | --- | --- |
+| 删除平台对象 | 未实现 | 删除 `src/` 中的文件后 stage 报 `UNSUPPORTED`；回退时新建的对象也不能自动删除（平台没有删除接口），需人工处理 |
+| 回退 DDL | 不自动 | `sync rollback` 把 DDL 列为“需人工处理” |
+| 同一计划推送两次 | 设计如此 | 令牌一次性。含 DDL 的计划请第一次就带 `ddl: true`（终端 `--ddl`）推送；没带时计划已用掉，需要**重新 plan**（新计划只剩 DDL 步骤）再带 `ddl: true` 推送 |
+| 写入类操作不检查任务状态 | 已知限制 | stage、plan、push 等不看任务当前处于哪个状态；门槛只在 `guthon_task advance` 推进状态时检查。请按工作流顺序推进 |
+| 空的“待确认问题”一节可以通过 specified 门槛 | 已知限制 | 门槛只检查已列出的问题是否都有答复；这一节没有任何条目时也会放行。没有问题时请明确写一行“无”，有问题时逐条列出并取得答复 |
+| 菜单的回读比较 | 不比较文本 | 沙箱中菜单内容为空，菜单基线不与平台文本比较（D-031） |
+| 函数元数据的完整编辑 | 已提供受管头 | 用 `.gss` 首行的 `## @gpilot {…}` 修改（D-027）。`docs/progress.md` 中“没有可编辑形态”的描述早于该决定 |
+
+## 其他 {#misc}
+
+### 会话过期时间是本地估计
+
+`guthon_workspace` 中显示的会话过期时间按最后一次活动加 30 分钟估算，平台的实际超时可能不同；以平台应答为准（过期时返回 `SESSION_EXPIRED`）。
+
+## 评测 {#eval}
+
+| 项目 | 状态 | 说明 |
+| --- | --- | --- |
+| 自动模式（`claude -p` / `codex exec`） | 未在真实客户端验证 | 参数、输出解析，以及 M / F 类任务的推送确认在自动模式下如何进行都未验证（progress T0.17、T1.11、T1.12） |
+| 人工模式 | 可用，有前提 | `eval prepare` 会**重置正在运行的沙箱**并注入初始状态；`eval judge` 读取沙箱当前状态判定，期间不要用这个沙箱做别的事。E 类任务要用 `--answer-file` 提供回答文本 |
+| 人工模式不执行 `initial.prepare` | 已知限制 | D01–D04 依赖这些步骤预先造出会话过期、结果未知、基线过期、他人签出的状态，人工模式下无法还原它们的初始状态（见 [评测](/guide/eval)） |
+| M1 / M2 里程碑验收 | 待人执行 | 需要用真实客户端跑全部任务（T1.12、M2 验收） |
+| 标准解自检 | 已通过 | 40 个任务标准解 40/40 通过、空解 0/40（D-031） |
+
+## 待确认事项一览 {#questions}
+
+| 编号 | 问题 | 负责 | 影响 |
+| --- | --- | --- | --- |
+| Q-01 | 可用于 M3 的谷神开发 / 测试环境与账号 | 用户 | 录制校准、在线测试、试点都依赖它 |
+| Q-02 | 保存探针是否可行（是否存在可安全使用的临时对象） | 用户 + 真实环境 | 探针保持默认关闭 |
+| Q-03 | 发布渠道（GitHub Releases 或内网地址）与签名密钥保管人 | 用户 | 没有默认发布地址；内置公钥为测试密钥 |
+| Q-04 | 是否需要支持多人共用同一项目目录 | 用户 | 默认不支持 |
+
+| 编号 | 假设 | 不成立时 |
+| --- | --- | --- |
+| A-01 | 平台开发接口在 2.0.0 / 202611101305 及以后稳定，字段可由参考实现推断 | 沙箱与 provider-api 需重新校准（已计划） |
+| A-02 | 登录无仅浏览器可完成的验证，账号 + 密码 + 验证码即可取得会话 | 需要浏览器扩展导入会话 |
+| A-03 | 新建页面 / 菜单 / 表的接口可用同一登录会话调用 | 新建范围缩小为“生成草稿 + 人工创建” |
+| A-04 | 页面原生 XML 有稳定节点 id | 节点级合并降级为文本级合并 |
+| A-05 | 知识库 REST 接口如其仓库所述，规范项目中 66 条规则已生效 | 调整知识库客户端 |
+| A-06 | API 参考页结构允许规则化解析 | 半自动采集 + 人工校对 |
+| A-07 | 桌面应用与 CLI 引擎读同一套项目配置 | 适配表单独登记桌面版的配置位置 |
+| A-08 | 桌面应用启动 MCP 时不一定继承 PATH，所以一律写绝对路径 | 防御性约束，不成立也无害 |
+
+## 已修复 {#fixed}
+
+以下问题在编写本文档时发现，已在 0.1.0 中修复（D-032），不再是限制。详情见 [问题记录](./report#changelog)。
+
+| 原来的问题 | 现在的行为 |
+| --- | --- |
+| `guthon_validate` 只给 `taskId` 时不检查尚未创建的草稿 | 同时检查本任务的草稿（[本地校验](/guide/validate)） |
+| `gpilot setup` 忽略当前目录，总写入 `demo` | 依次取 `-w / --workspace`、当前目录所在的项目、`--project`（默认 `demo`） |
+| 在一个项目里卸载 Codex 会删掉其他项目共用的 `~/.codex/config.toml` 条目；卸载输出列出未改动的文件 | 本项目没写过、或同一安装下同一用户主目录的其他项目仍在使用时保留，最后一个使用者卸载时移除；输出只列实际改动的文件 |
+| 知识库规则缓存没有持久化 | 按项目写入 `.pilot/kb/rules.json`，守护进程重启后仍可用 |
+| pilot.json 的 `log.level` 没有被读取 | 守护进程与 `gpilot mcp` 读取它；`GPILOT_LOG_LEVEL` 仍优先 |
+| 守护进程断线后会自动重试写入类调用 | 只重试只读调用，写入类调用从不重试 |
+| `guthon_kb` 的 `budget` 不生效；`partial` 兜底的游标续读不可靠 | `budget` 生效；游标为 `partial:<偏移>`，可逐段续读 |
+| `gpilot --no-daemon sync confirm` 与 `sandbox seed-kb` 的输出被脱敏 | 一次性令牌与沙箱公开 Key `sandbox-kb-key` 按原样输出 |
+| doctor 的凭据库检查只试读 | 实际写入、读回并删除一个探测值，不能保存时报 WARN |
+| `gpilot validate` 只做语法检查 | 对全部对象运行完整校验管线，打印汇总行，有 error 时退出码 1 |
+| `--json` 时命令行参数错误不是 JSON | 输出 `{ ok: false, error: { code: "INVALID_INPUT", … } }` |
+| MCP prompts 留下字面的 `$ARGUMENTS` | 替换为用户的请求 |
+| `guthon_read` 的 node 模式返回旧格式 | 返回节点的原生 XML 片段 |
+| 增量拉取的“未变”计数为 0 | 按 versionMac 跳过的对象计入“未变” |
+| 钩子按命令名 `gpilot` 匹配，`node …/bin.ts` 等调用方式可绕过 | 按子命令匹配，不论程序名；拒绝消息列出全部只能由人执行的子命令 |
+| 技能与模板：GSS 描述成类 JavaScript、示例 ObjectId 无效、DDL 推送说明是“同一计划推两次” | GSS 按 Velocity 风格描述；示例 ObjectId 有效；DDL 说明改为第一次就带 `ddl: true`，没带时重新 plan 再推 |
+| 若干错误提示（`KB_NOT_CONFIGURED`、`PERMISSION_DENIED`、`VALIDATION_FAILED`、`UNSUPPORTED`）不准确 | 已更正，见 [错误码](/reference/errors) |

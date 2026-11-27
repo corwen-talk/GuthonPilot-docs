@@ -1,0 +1,111 @@
+name: 缺陷报告
+description: 报错、结果不对、与文档描述不一致
+title: "[缺陷] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请先查看 [故障排查](https://corwen-talk.github.io/GuthonPilot/qa/troubleshooting) 与 [已知限制](https://corwen-talk.github.io/GuthonPilot/qa/known-issues)，并搜索已有 issue。
+
+        **隐私**：不要粘贴平台密码、验证码、Cookie / 会话标识、知识库 Key、数据库密码、`GPILOT_CRED_*` 的值、确认令牌（`gpc_…` / `gpd_…`），以及真实的平台地址、客户名与业务数据。GuthonPilot 的输出会自动脱敏已知的秘密，但你手动复制的内容仍需自己检查。
+  - type: input
+    id: version
+    attributes:
+      label: gpilot 版本
+      description: "`gpilot --version` 的输出；从源码运行时另附 `git rev-parse --short HEAD`"
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: 安装方式
+      options:
+        - 单文件安装版
+        - 从源码运行（pnpm gpilot）
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: 操作系统
+      placeholder: Windows 11 / macOS 15 / Ubuntu 22.04
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: 客户端
+      options:
+        - Claude Code（含 Claude 桌面应用中的 Code）
+        - Codex
+        - CodeBuddy
+        - VS Code
+        - 只用命令行
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: client-version
+    attributes:
+      label: 客户端版本
+      description: "`gpilot setup --detect` 会列出探测到的版本"
+  - type: dropdown
+    id: environment
+    attributes:
+      label: 平台环境
+      options:
+        - 沙箱（gpilot sandbox）
+        - 真实平台的开发 / 测试环境
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 实际结果，以及你期望的结果。
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤
+      description: 从哪个命令或在客户端里输入的哪句话开始，到哪一步出错。能在沙箱（`gpilot new demo --demo`）中复现最好。
+      placeholder: |
+        1. gpilot sandbox up
+        2. gpilot new demo --demo
+        3. 在 Claude Code 中输入 /guthon-dev …
+        4. …
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: 错误信息
+      description: 建议用 `--json` 重新执行出错的命令，贴出 `error` 部分（code、message、hint、data）；MCP 工具的错误结构相同。
+      render: json
+  - type: textarea
+    id: doctor
+    attributes:
+      label: "`gpilot --json doctor` 的输出"
+      description: 在项目目录中执行。输出已脱敏，但仍请检查其中的路径与项目名。
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: bundle
+    attributes:
+      label: 诊断包（可选）
+      description: |
+        `gpilot doctor --bundle` 会导出一个未压缩的 JSON 文件（含脱敏后的配置、最近 400 行日志、任务列表等）。
+        **只在你打开检查过之后再上传**：搜索你的账号、平台地址、客户名、表名，删除不想公开的日志行与任务标题，然后把文件拖到这里。
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 确认
+      options:
+        - label: 我已检查过以上内容与附件，没有包含密码、验证码、Cookie、知识库 Key、确认令牌或业务敏感信息。
+          required: true
+        - label: 我已查看故障排查与已知限制，并搜索过已有 issue。
+          required: true

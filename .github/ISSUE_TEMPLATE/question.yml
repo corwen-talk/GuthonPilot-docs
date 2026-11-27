@@ -1,0 +1,55 @@
+name: 使用问题
+description: 不知道怎么做、文档没写清楚、想确认某个行为是否正常
+title: "[问题] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提问前请先查看 [常见问题](https://corwen-talk.github.io/GuthonPilot/qa/)、[故障排查](https://corwen-talk.github.io/GuthonPilot/qa/troubleshooting) 与 [已知限制](https://corwen-talk.github.io/GuthonPilot/qa/known-issues)。
+
+        **不要粘贴**平台密码、验证码、Cookie / 会话标识、知识库 Key、数据库密码、`GPILOT_CRED_*` 的值、确认令牌（`gpc_…` / `gpd_…`），以及真实的平台地址、客户名与业务数据。
+  - type: textarea
+    id: question
+    attributes:
+      label: 你的问题
+      description: 想做什么、遇到了什么疑问。
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: 已经尝试过的
+      description: 执行过的命令、在客户端里输入的话、查过的文档页面。
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: gpilot 版本
+      description: "`gpilot --version` 的输出"
+      placeholder: 0.1.0
+  - type: dropdown
+    id: client
+    attributes:
+      label: 客户端
+      options:
+        - Claude Code（含 Claude 桌面应用中的 Code）
+        - Codex
+        - CodeBuddy
+        - VS Code
+        - 只用命令行
+        - 其他 / 不确定
+  - type: dropdown
+    id: environment
+    attributes:
+      label: 平台环境
+      options:
+        - 沙箱（gpilot sandbox）
+        - 真实平台的开发 / 测试环境
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 确认
+      options:
+        - label: 我已检查过以上内容，没有包含密码、Cookie、Key、令牌或业务敏感信息。
+          required: true

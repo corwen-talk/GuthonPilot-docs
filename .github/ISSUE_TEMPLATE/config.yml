@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 常见问题
+    url: https://corwen-talk.github.io/GuthonPilot/qa/
+    about: 提问前先查常见问题、故障排查与已知限制，很多问题已有答案。
+  - name: 如何提交问题（隐私规则）
+    url: https://corwen-talk.github.io/GuthonPilot/qa/report
+    about: 不要粘贴密码、验证码、Cookie、知识库 Key、确认令牌；诊断包请先自己检查。
