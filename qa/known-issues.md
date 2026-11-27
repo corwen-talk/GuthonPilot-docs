@@ -43,15 +43,15 @@ outline: [2, 3]
 
 | 项目 | 状态 | 说明 / 临时办法 |
 | --- | --- | --- |
-| Windows、macOS 单文件产物 | 未实测 | 只有 linux-x64 在无 Node 环境实测通过（D-021、progress T1.10）。可从源码运行（Node ≥ 20 + pnpm） |
-| `install.ps1` | 未实测 | |
+| Windows、macOS 单文件程序 | 发布前冒烟测试 | 发布工作流在 Windows / macOS（Apple 芯片）/ Linux 的原生运行器上构建，并用 `install.sh`、`install.ps1`、`GuthonPilot-Setup.exe` 实际安装后运行 `gpilot --version` 与客户端探测（D-034）。Intel Mac 版是交叉编译的，未在 Intel 机器上试运行 |
+| Windows 双击安装的 SmartScreen 提示 | 已知限制 | 没有商业代码签名证书：“更多信息 → 仍要运行”；或用 PowerShell 一行命令（会校验签名） |
+| macOS 双击安装 | 不提供 | 没有 Apple 开发者账号无法公证，浏览器下载的程序会被 Gatekeeper 拦截；用终端一行命令安装（D-034） |
+| Claude 桌面版（聊天）同时只连一个项目 | 设计取舍 | 聊天端不按目录区分项目，MCP 命令带 `-w <项目>`；在另一个项目中 `gpilot setup --clients claude-desktop` 即切换（D-033） |
 | Windows 上 `gpilot update` 的替换流程 | 未实测 | 设计为先把运行中的 exe 改名为 `gpilot.old.exe` 再移入新文件（D-028） |
 | CI 三平台矩阵 | 未在 GitHub 上实际跑过 | |
-| 发布渠道与签名密钥（Q-03） | 待确认 | 没有默认发布地址，安装与更新都要显式给 `GPILOT_RELEASE_URL` / `--from`；内置受信公钥是**测试密钥**（私钥已丢弃），`gpilot release verify` 会提示。正式发布前必须替换 |
 | 单文件体积 | 设计取舍 | 80 MB 目标按下载用的 `.gz` 衡量（约 55 MB）；解压后约 116 MB，Bun 运行时本身约 107 MB（D-021） |
 | install.sh 没有 openssl 时的后备 | 较弱 | 哈希与已签名清单一致后由下载的程序自校验签名；`GPILOT_REQUIRE_OPENSSL=1` 可禁止这一后备 |
 | `gpilot update` 的并发锁 | 已知限制 | “先检查后写入”，同时启动两个更新可能竞争；旧的资源解压目录不自动删除（D-028） |
-| `gpilot update` 经 HTTPS 代理下载 | 已知限制 | Node 的 fetch 不读代理环境变量（Bun 的会），从源码运行时不走代理 |
 | 多人共用同一项目目录（共享盘，Q-04） | 不支持（默认） | 每人在自己的机器上建项目 |
 
 ## 客户端 {#clients}
@@ -140,7 +140,6 @@ outline: [2, 3]
 | --- | --- | --- | --- |
 | Q-01 | 可用于 M3 的谷神开发 / 测试环境与账号 | 用户 | 录制校准、在线测试、试点都依赖它 |
 | Q-02 | 保存探针是否可行（是否存在可安全使用的临时对象） | 用户 + 真实环境 | 探针保持默认关闭 |
-| Q-03 | 发布渠道（GitHub Releases 或内网地址）与签名密钥保管人 | 用户 | 没有默认发布地址；内置公钥为测试密钥 |
 | Q-04 | 是否需要支持多人共用同一项目目录 | 用户 | 默认不支持 |
 
 | 编号 | 假设 | 不成立时 |

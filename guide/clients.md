@@ -3,10 +3,10 @@
 `gpilot setup` 把同一套规则、命令和 MCP 服务写进各客户端能读的位置。每个客户端写哪些文件，由仓库 `packages/adapters/src/clients/*.ts` 中的适配表决定。
 
 ```bash
-gpilot setup --clients claude-code,codex,codebuddy,vscode
+gpilot setup --clients claude-code,claude-desktop,codex,codebuddy,vscode
 ```
 
-客户端 id：`claude-code`、`codex`、`codebuddy`、`vscode`。不加 `--clients` 时，交互式向导会自动探测本机安装了哪些客户端并预选。只想看探测结果：
+客户端 id：`claude-code`（Claude 桌面版的 Code 页签）、`claude-desktop`（Claude 桌面版的聊天）、`codex`、`codebuddy`、`vscode`。用 [安装程序](/guide/install) 安装时，向导已经完成了这一步。不加 `--clients` 时，交互式向导会自动探测本机安装了哪些客户端并预选。只想看探测结果：
 
 ```bash
 gpilot setup --detect
@@ -14,6 +14,7 @@ gpilot setup --detect
 
 ```text
 Claude Code 2.1.332  ~/.claude
+Claude Desktop 1.0.211  ~/Library/Application Support/Claude/claude_desktop_config.json
 Codex（未检测到程序，存在配置目录 ~/.codex）  ~/.codex/config.toml
 CodeBuddy（未检测到）  ~/.codebuddy
 VS Code（未检测到）  ~/.config/Code/User
@@ -56,7 +57,7 @@ VS Code（未检测到）  ~/.config/Code/User
 | `.claude/skills/guthon-workflow`、`guthon-gss`、`guthon-sync` | 技能（`SKILL.md`） |
 | `.claude/settings.json` | `PreToolUse` 钩子 |
 
-不会写 Claude 聊天端的 `claude_desktop_config.json`（Code 不读该文件）。
+Code 不读聊天端的 `claude_desktop_config.json`；要在聊天中使用，另选 [Claude 桌面版（聊天）](#claude-desktop)。
 
 **钩子做什么。** 钩子匹配 `Write|Edit|MultiEdit|NotebookEdit|Bash|mcp__guthon__guthon_sync|mcp__guthon__guthon_create`，命令是 `<gpilot 绝对路径> hook pre-tool-use`：
 
@@ -77,6 +78,24 @@ VS Code（未检测到）  ~/.config/Code/User
 1. 在 Claude 桌面应用的 Code 中打开项目目录。
 2. 按提示批准 “guthon” 服务（或输入 `/mcp` 查看并启用）。
 3. 输入 `/guthon-explain …` 试一次。
+
+
+## Claude 桌面版（聊天） {#claude-desktop}
+
+适用于 Claude 桌面应用的**聊天**界面（不打开项目目录，直接在对话中使用 guthon 工具）。
+
+| 文件 | 内容 |
+| --- | --- |
+| macOS `~/Library/Application Support/Claude/claude_desktop_config.json` | `mcpServers.guthon`：用户级 MCP 服务 |
+| Windows `%APPDATA%\Claude\claude_desktop_config.json` | 同上 |
+
+与其他客户端的不同：
+
+- **固定连接一个项目。** 聊天端启动 MCP 服务时的工作目录不是项目目录，所以启动命令带 `-w <项目绝对路径>`，例如 `"args": ["-w", "/Users/me/GuthonPilot/projects/demo", "mcp"]`。在另一个项目中执行 `gpilot setup --clients claude-desktop` 会改为连接那个项目。
+- **没有入口文件和钩子。** 开发规则经 MCP 的 instructions 下发（与 `CLAUDE.md` 中的规则相同）；四个命令在输入框的 **“+” → 连接器 / 提示词** 中选择 guthon 下的 `guthon-dev` 等。聊天端不能直接编辑文件，修改经 `guthon_stage` 的 `edits` 完成。
+- **推送前的确认**依靠聊天端对每次工具调用的批准：调用 `guthon_sync`（push）时请看清计划再点“允许”，不要选“始终允许”。也可以拒绝它，改在终端执行 `gpilot sync push <计划号>`。
+
+**首次使用：** 完全退出 Claude（macOS 用 ⌘Q，Windows 在托盘图标上退出），重新打开；在设置的“开发者”中能看到 guthon 处于运行状态。
 
 ## Codex 桌面版
 

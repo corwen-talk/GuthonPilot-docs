@@ -14,9 +14,21 @@ outline: [2, 3]
 
 ### 支持哪些操作系统？需要先装 Node.js 吗？
 
-单文件安装版（`gpilot` / `gpilot.exe`）自带运行时，不需要 Node.js。目前只有 linux-x64 的单文件产物在没有 Node 的环境中实测通过；Windows、macOS 的产物与 `install.ps1` 尚未实测（见 [已知限制](./known-issues#platforms)）。从源码运行需要 Node.js ≥ 20 与 pnpm，用 `pnpm gpilot …` 代替 `gpilot …`。
+Windows 10/11 x64、macOS 13+（Apple 芯片与 Intel）、Ubuntu 22.04+ x64。`gpilot` 是自带运行时的单文件程序，**不需要 Node.js、Git 或其他开发工具**：Windows 双击 `GuthonPilot-Setup.exe`，macOS / Linux 在终端执行一行 `curl … | sh`，见 [安装](/guide/install)。
 
-<small>来源：代码核对、D-021 · v0.1.0</small>
+<small>来源：D-021、D-034 · v0.1.0</small>
+
+### Windows 提示“Windows 已保护你的电脑”？
+
+`GuthonPilot-Setup.exe` 没有商业代码签名证书，SmartScreen 会拦截从浏览器下载的未签名程序。点 **更多信息 → 仍要运行** 即可。想先确认文件没被篡改，用 `Get-FileHash .\GuthonPilot-Setup.exe -Algorithm SHA256` 与同一版本的 `SHA256SUMS.txt` 对照；或者改用 PowerShell 一行安装命令，它会校验数字签名后再安装（见 [安装](/guide/install#windows)）。
+
+<small>来源：D-034 · v0.1.0</small>
+
+### 装完后输入 gpilot 提示“找不到命令”？
+
+PATH 只对**新开的**终端 / 命令行窗口生效，关掉当前窗口重新打开即可。仍找不到时：macOS 检查 `~/.zprofile`（Linux 为 `~/.profile`）里是否有 `# >>> GuthonPilot >>>` 区块；Windows 检查用户环境变量 `Path` 中是否有 `%USERPROFILE%\GuthonPilot`。也可以直接用完整路径 `~/GuthonPilot/gpilot`。
+
+<small>来源：D-034 · v0.1.0</small>
 
 ### 安装到了哪里？能换目录吗？
 
@@ -24,15 +36,15 @@ outline: [2, 3]
 
 <small>来源：代码核对 · v0.1.0</small>
 
-### 安装脚本提示“未设置发布地址”？
+### 公司网络访问不了 GitHub，怎么装？
 
-发布渠道还没有确定（待确认事项 Q-03），脚本里的默认地址是占位值。设置环境变量 `GPILOT_RELEASE_URL` 指向发布目录（含 `manifest.json` 与 `gpilot-<平台>.gz`）后再运行。`gpilot update` 同理，需要 `--from` 或 `GPILOT_RELEASE_URL`。
+把某个版本的全部文件（`manifest.json`、`gpilot-*.gz`、`install.sh`、`install.ps1`）放到内网可访问的同一个目录，安装与更新时用 `GPILOT_RELEASE_URL` 指向它；签名照常校验，镜像无法伪造安装包：
 
 ```bash
-GPILOT_RELEASE_URL=https://<发布地址>/guthon-pilot/latest sh install.sh
+curl -fsSL https://内网地址/guthon-pilot/install.sh | GPILOT_RELEASE_URL=https://内网地址/guthon-pilot sh
 ```
 
-<small>来源：D-021、D-028 · v0.1.0</small>
+<small>来源：D-034 · v0.1.0</small>
 
 ### 单文件程序为什么有 100 多 MB？
 
@@ -376,9 +388,9 @@ gpilot learn reject <条目号> --reason "…"
 
 ### 怎么更新？
 
-单文件版：`gpilot update --check` 查看，`gpilot update` 安装（需要 `--from` 或 `GPILOT_RELEASE_URL`）。会校验签名、试运行、原子替换、重写各项目的客户端配置；失败保留旧版。更新后重启已打开的客户端。从源码运行时用 git 更新。
+`gpilot update --check` 查看，`gpilot update` 安装（默认从 GitHub Releases 取最新版）。会校验签名、试运行、原子替换、重写各项目的客户端配置；失败保留旧版。更新后重启已打开的客户端。
 
-<small>来源：D-028 · v0.1.0</small>
+<small>来源：D-028、D-034 · v0.1.0</small>
 
 ### 怎么卸载？
 

@@ -52,12 +52,12 @@ GuthonPilot 有两份配置：安装级的 `pilot.json` 与每个项目的 `.pil
 | `kb.url` | string（URL） | `kb` 存在时必填 | | 知识库地址 |
 | `kb.credentialRef` | string | 否 | `setup` 写入 `gpilot/kb` | 知识库 Key 在凭据库中的引用名 |
 | `kb.projectName` | string | 否 | `谷神平台规范` | 规范项目名：规则从这里取，规则建议写到这里 |
-| `clients` | string[]，取 `claude-code`、`codex`、`codebuddy`、`vscode` | 否 | `[]` | `gpilot setup` 记录接入过的客户端 |
+| `clients` | string[]，取 `claude-code`、`claude-desktop`、`codex`、`codebuddy`、`vscode` | 否 | `[]` | `gpilot setup` 记录接入过的客户端 |
 | `log.level` | `trace` \| `debug` \| `info` \| `warn` \| `error` \| `silent` | 否 | `info` | 见下方说明 |
 
 `log.level` 由守护进程与 `gpilot mcp` 在启动时读取，改完后执行 `gpilot daemon stop` 让守护进程重启生效。环境变量 `GPILOT_LOG_LEVEL` 优先于它。其他命令不读这一项，默认 `warn`。
 
-没有发布地址字段：`gpilot update` 只认 `--from` 与环境变量 `GPILOT_RELEASE_URL`。
+没有发布地址字段：`gpilot update` 依次用 `--from`、环境变量 `GPILOT_RELEASE_URL`、默认的 GitHub Releases。
 
 ## project.json（项目级） {#project-json}
 
@@ -186,10 +186,10 @@ gpilot login
 | `GPILOT_CRED_<REF>` | 按引用名提供密码 / Key（见上节） | 登录、知识库、数据库 |
 | `GPILOT_NO_DAEMON` | 设为 `1` 时等同 `--no-daemon` | CLI |
 | `GPILOT_LOG_LEVEL` | 日志级别：`trace`、`debug`、`info`、`warn`、`error`、`silent`，优先于 `pilot.json` 的 `log.level`。不设时守护进程与 `gpilot mcp` 用 `log.level`（默认 `info`），其他命令默认 `warn` | 全部 |
-| `GPILOT_RELEASE_URL` | 发布目录地址（`gpilot update` 的默认来源、安装脚本的下载地址） | `gpilot update`、install.sh / install.ps1 |
+| `GPILOT_RELEASE_URL` | 改用其他发布目录（内网镜像等）；默认 `https://github.com/corwen-talk/GuthonPilot-releases/releases/latest/download` | `gpilot update`、install.sh / install.ps1 |
 | `GPILOT_ASSETS` | 内置资源目录（API 目录、模板、规则、GSS 的 WASM）。单文件版启动时自动设置 | 资源查找 |
 | `GPILOT_ASSET_CACHE` | 单文件版解压内置资源时优先使用的目录 | 单文件版启动 |
-| `GPILOT_EVAL_TASKS` | 评测任务目录。单文件版自动设置，源码运行时默认仓库中的 `eval/tasks` | `gpilot eval` |
+| `GPILOT_EVAL_TASKS` | 评测任务目录。单文件版启动时自动设置 | `gpilot eval` |
 
 ### 安装脚本 {#env-install}
 
@@ -197,7 +197,8 @@ gpilot login
 | --- | --- |
 | `GPILOT_INSTALL_DIR` | 安装目录，默认 `~/GuthonPilot`（Windows 为 `%USERPROFILE%\GuthonPilot`） |
 | `GPILOT_NO_SETUP` | 设为 `1` 时装完不启动 `gpilot setup` |
-| `GPILOT_SETUP_ARGS` | 传给 `gpilot setup` 的参数（install.sh 在无终端时默认 `--yes --demo`） |
+| `GPILOT_SETUP_ARGS` | 传给 `gpilot setup` 的参数，如 `--yes --demo`（install.sh 没有终端且未设置时不运行向导，只提示手动执行 `gpilot setup`） |
+| `GPILOT_NO_PATH` | 设为 `1` 时不把安装目录加入 PATH |
 | `GPILOT_REQUIRE_OPENSSL` | install.sh：设为 `1` 时，没有支持 Ed25519 的 openssl（≥ 3.0）就拒绝安装，而不是退回由下载的程序自校验 |
 | `GPILOT_REQUIRE_NATIVE_VERIFY` | install.ps1：设为 `1` 时，.NET 不支持 Ed25519 就拒绝安装 |
 

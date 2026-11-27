@@ -6,8 +6,8 @@ outline: [2, 3]
 
 `gpilot` 是 GuthonPilot 的命令行入口：安装向导、项目与登录、自检、沙箱、守护进程、MCP 服务、同步确认、经验审阅、评测与更新都从这里进入。本页按命令组列出全部子命令、参数与选项，内容取自 `packages/cli/src/commands/*.ts`，并逐条对照过 `gpilot <命令> --help` 的输出。
 
-::: tip 从源码运行
-仓库里没有单文件产物时，用 `pnpm gpilot …` 代替 `gpilot …`（等价于 `tsx packages/cli/src/bin.ts …`）。
+::: tip 怎样得到 gpilot
+按 [安装](/guide/install) 用安装程序或一行命令安装后，`gpilot` 就在 PATH 中（新开的终端窗口生效）。
 :::
 
 ## 全局约定 {#conventions}
@@ -73,7 +73,7 @@ outline: [2, 3]
 | 命令组 | 子命令 | 作用 |
 | --- | --- | --- |
 | [项目](#project) | `new`、`login`、`pull` | 新建项目、登录平台、拉取对象 |
-| [安装与配置](#setup) | `setup`、`config`、`uninstall`、`release verify` | 安装向导、pilot.json、卸载客户端配置、发布签名校验 |
+| [安装与配置](#setup) | `install`、`setup`、`config`、`uninstall`、`release verify` | 自安装、安装向导、pilot.json、卸载客户端配置、发布签名校验 |
 | [自检](#doctor) | `doctor` | 逐项自检、导出诊断包 |
 | [沙箱](#sandbox) | `sandbox up / down / reset / status / seed-kb / record / replay / calibrate` | 模拟开发平台、录制与校准 |
 | [运行时](#runtime) | `mcp`、`daemon run / status / stop`、`hook` | MCP 服务、守护进程、客户端钩子 |
@@ -152,7 +152,27 @@ gpilot pull [--full]
 - 两边都改：三方合并；合并不了的记为冲突，本地文件保留不动，平台内容存到 `.pilot/staging/conflicts/`，基线不前移。见 [冲突处理](/qa/troubleshooting#conflicts)。
 - 输出 `新增 / 更新 / 未变 / 冲突` 计数；`--json` 返回 `{ mode, added, updated, unchanged, conflicts, removedRemotely, pulledAt }`。
 
-## 安装与配置：setup / config / uninstall / release {#setup}
+## 安装与配置：install / setup / config / uninstall / release {#setup}
+
+### gpilot install {#install}
+
+```bash
+gpilot install [--dir <dir>] [--no-path] [--no-setup] [--pause] [-- <setup 的参数…>]
+```
+
+单文件程序的自安装：把自己复制到安装目录、把安装目录加入用户 PATH、启动 `gpilot setup`。Windows 上双击 `GuthonPilot-Setup.exe`（文件名含 setup、没有参数）就是执行 `install --pause`。
+
+| 选项 | 说明 |
+| --- | --- |
+| `--dir <dir>` | 安装目录，默认 `GPILOT_INSTALL_DIR`，再缺省为 `~/GuthonPilot`（Windows `%USERPROFILE%\GuthonPilot`） |
+| `--no-path` | 不修改 PATH。默认：Windows 写用户环境变量 `Path`；macOS 写 `~/.zprofile`（已有 `~/.bash_profile` 时也写）；Linux 写 `~/.profile` 与已有的 `~/.bashrc`、`~/.zshrc`（受管区块 `# >>> GuthonPilot >>>`，再次安装时整块替换） |
+| `--no-setup` | 装完不启动配置向导 |
+| `--pause` | 结束前等待回车（双击打开的窗口不会一闪而过） |
+| `-- <参数…>` | 原样传给 `gpilot setup`，如 `gpilot install -- --yes --demo` |
+
+- 程序已在安装位置时不复制，只补 PATH 与运行向导；覆盖安装前会先停掉旧版本的守护进程。目标文件正被使用时报 `PERMISSION_DENIED`（`data.reason: TARGET_BUSY`），关闭使用 GuthonPilot 的客户端后重试。
+- 不校验签名（程序已经在运行，自我校验没有意义）；需要校验时用一行安装命令，或按 [安装包的校验](/guide/install#verify) 核对 SHA-256。
+- 从源码运行时报 `UNSUPPORTED`（`data.reason: NOT_SINGLE_FILE`）。
 
 ### gpilot setup {#setup-cmd}
 
@@ -168,7 +188,7 @@ gpilot setup [--yes] [--detect] [--clients <ids>] [--demo] [--project <name>]
 | --- | --- |
 | `--yes` | 非交互：接受探测到的默认值。不在终端中运行或带 `--json` 时也按非交互处理 |
 | `--detect` | 只探测本机已安装的客户端并打印配置路径，不做任何修改 |
-| `--clients <ids>` | 接入的客户端，逗号分隔：`claude-code`、`codex`、`codebuddy`、`vscode`。不给时预选探测到的客户端 |
+| `--clients <ids>` | 接入的客户端，逗号分隔：`claude-code`、`claude-desktop`、`codex`、`codebuddy`、`vscode`。不给时预选探测到的客户端 |
 | `--demo` | 第一个项目用沙箱演示项目；沙箱未运行时自动在 18080 端口启动 |
 | `--project <name>` | 项目名，默认 `demo`。该项目已存在时沿用。写入哪个项目按顺序确定：全局 `-w / --workspace` → 当前目录所在的项目 → `--project` |
 | `--kb-url <url>` | 知识库地址，写入 pilot.json 的 `kb.url` |
@@ -180,7 +200,7 @@ gpilot setup [--yes] [--detect] [--clients <ids>] [--demo] [--project <name>]
 | `--systems <codes>` | 子系统编码，逗号分隔 |
 | `--env <environment>` | `dev` 或 `test`（向导不接受 `sandbox`） |
 
-完成后为每个客户端打印“用 <客户端> 打开 projects/<项目>，输入 /guthon-dev <你的需求> 开始”。各客户端写入的文件见 [目录与文件](./files#client-files)。
+完成后为每个客户端打印“用 <客户端> 打开 projects/<项目>，输入 /guthon-dev <你的需求> 开始”（Claude 桌面版聊天端改为提示重新打开 Claude、从“+”中选择 guthon 的提示词）。各客户端写入的文件见 [目录与文件](./files#client-files)。
 
 ```bash
 gpilot setup --yes --clients claude-code,codex --demo
@@ -368,7 +388,7 @@ gpilot mcp [--http] [--port <port>]
 | `--http` | 本机 Streamable HTTP，只绑定 `127.0.0.1`，路径 `/mcp`。启动时打印地址与一次性 Token（只显示一次），请求须带 `Authorization: Bearer <Token>` |
 | `--port <port>` | HTTP 端口，默认随机 |
 
-工作区按启动时的当前目录确定；权限级别读项目的 `permission`，读不到时按 `local-dev`。工具清单见 [MCP 工具](./mcp-tools)。
+工作区按启动时的当前目录确定；带全局选项 `-w <项目>` 时固定为该项目（Claude 桌面版聊天端的配置就是这样写的）。初始化时把开发规则作为 MCP instructions 下发给客户端。权限级别读项目的 `permission`，读不到时按 `local-dev`。工具清单见 [MCP 工具](./mcp-tools)。
 
 ### gpilot daemon {#daemon}
 
@@ -559,14 +579,14 @@ gpilot update [--check] [--from <urlOrDir>] [--to <version>] [--version=<v>] [--
 | 选项 | 说明 |
 | --- | --- |
 | `--check` | 只检查是否有更新的已签名版本 |
-| `--from <urlOrDir>` | 发布目录（含 `manifest.json` 与 `gpilot-<平台>.gz`）；默认取环境变量 `GPILOT_RELEASE_URL` |
+| `--from <urlOrDir>` | 发布目录（含 `manifest.json` 与 `gpilot-<平台>.gz`）；默认取环境变量 `GPILOT_RELEASE_URL`，再缺省为 GitHub Releases（最新版；带 `--to` 时为该版本） |
 | `--to <version>` | 安装指定版本（允许重装或降级），须与已签名清单中的版本一致 |
 | `--version=<v>` | 同 `--to`；必须写成 `--version=<v>`（单独的 `--version` 是打印版本号） |
 | `--yes` | 不询问。非交互环境必须加，否则 `INVALID_INPUT`（`data.reason: NEED_YES`） |
 | `--rewrite-clients` | 只用当前程序重写所有项目的客户端受管区块（update 自己会调用；中断后按提示手动执行） |
 
-- 只适用于单文件安装版；从源码运行时报 `UNSUPPORTED`（`data.reason: NOT_SINGLE_FILE`），请用 git 更新。
-- 发布渠道尚未确定（Q-03），没有默认地址：既没有 `--from` 也没有 `GPILOT_RELEASE_URL` 时报 `INVALID_INPUT`（`data.reason: NO_RELEASE_SOURCE`）。
+- 只适用于单文件安装版；从源码运行时报 `UNSUPPORTED`（`data.reason: NOT_SINGLE_FILE`）。
+- 默认发布地址是 `https://github.com/corwen-talk/GuthonPilot-releases/releases/latest/download`；指定 `--to 0.2.0` 时为 `…/releases/download/v0.2.0`。
 - 失败原因见 [错误码 · update 与发布校验](./errors#update-reasons)。
 
 ```bash

@@ -21,10 +21,12 @@ gpilot doctor
 | `DAEMON_UNAVAILABLE`，`data.running: true` | 已经有一个守护进程在运行（同一运行时目录只允许一个） | 正常；用 `gpilot daemon status` 查看 pid |
 | 推送、暂存、计划等调用中途报 `DAEMON_UNAVAILABLE`（连接断开） | 与守护进程的连接断开；断线后只有只读调用会自动重试，写入类调用从不重试 | 不要直接重发推送：先 `gpilot sync recover`（或让 Agent 调用 `guthon_recover`）回读判定，再决定下一步；暂存、计划可以重新执行 |
 | 不同终端里的命令看到的登录状态不一致 | 两边的 `GPILOT_RUNTIME_DIR`（或 `XDG_RUNTIME_DIR`）不同，各自连了不同的守护进程；或用了 `--no-daemon` | 统一环境变量；`--no-daemon` 下每条命令都是新的进程内引擎，没有会话 |
-| doctor 的 `assets` 或 `gss` 为 FAIL | 内置资源或 GSS 的 WASM 找不到（单文件版解压失败、源码目录不完整） | 重新安装；源码运行时确认仓库完整；或设置 `GPILOT_ASSETS` 指向 assets 目录 |
+| doctor 的 `assets` 或 `gss` 为 FAIL | 内置资源或 GSS 的 WASM 找不到（首次运行时解压失败，例如程序目录与缓存目录都不可写） | 重新安装；或设置 `GPILOT_ASSET_CACHE` 指向一个可写目录 |
 | doctor 的 `credentials` 为 WARN “不可用” | 没有系统凭据库（无桌面的 Linux、容器、CI 缺 libsecret） | 用环境变量 `GPILOT_CRED_<引用名>` 提供密码 / Key，见 [凭据引用](/reference/config#credentials) |
 | `gpilot new --demo` 提示“系统凭据库不可用：请设置环境变量 …” | 同上：密码写不进凭据库 | 按提示设置 `GPILOT_CRED_GPILOT_<项目>_DEV01`（演示密码见 D-006） |
-| 安装脚本：“未设置发布地址” | 发布渠道未定（Q-03），默认地址是占位值 | 设置 `GPILOT_RELEASE_URL` |
+| 安装脚本：“无法下载 manifest.json” | 访问不了 GitHub（公司网络、代理） | 配置好代理后重试；或用内网镜像并设置 `GPILOT_RELEASE_URL`（见 [常见问题](/qa/#install)） |
+| 双击 `GuthonPilot-Setup.exe` 报“无法替换 …：文件正被使用” | 旧版 `gpilot.exe` 正被客户端启动的 MCP 服务使用 | 关闭 Claude、Codex、VS Code 等客户端后重新双击 |
+| 输入 `gpilot` 提示找不到命令 | PATH 只对新开的窗口生效 | 重新打开终端 / 命令行窗口；见 [常见问题](/qa/#install) |
 | 安装脚本：签名校验失败 | 产物或清单被改动、下载不完整，或清单不是用内置公钥签的 | 不要继续安装；重新下载，核对发布来源 |
 
 ## 客户端与 MCP {#mcp}

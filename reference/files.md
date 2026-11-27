@@ -12,7 +12,7 @@ outline: [2, 3]
 
 ```text
 GuthonPilot/
-├── gpilot                     # 单文件程序（Windows 为 gpilot.exe）；从源码运行时没有
+├── gpilot                     # 程序（Windows 为 gpilot.exe）
 ├── pilot.json                 # 安装级配置
 ├── projects/
 │   └── <项目>/                # 每个项目一个目录，见下节
@@ -180,11 +180,12 @@ tasks/<任务号>/              # 任务号形如 T20261127-01
 
 ## 客户端配置文件 {#client-files}
 
-`gpilot setup --clients …` 写入的文件（都在项目目录内，Codex 的 MCP 配置除外）。入口文件与已有配置文件中只写入**受管区块**，`gpilot uninstall` 按 `.pilot/adapters.json` 逐字节还原。
+`gpilot setup --clients …` 写入的文件（都在项目目录内，Codex 与 Claude 桌面版聊天端的 MCP 配置除外）。入口文件与已有配置文件中只写入**受管区块**，`gpilot uninstall` 按 `.pilot/adapters.json` 逐字节还原。
 
 | 客户端 | 写入的文件 |
 | --- | --- |
 | Claude Code（含 Claude 桌面应用中的 Code） | `.mcp.json`、`CLAUDE.md`、`.claude/settings.json`（PreToolUse 钩子）、`.claude/commands/guthon-{dev,fix,explain,diagnose}.md`、`.claude/skills/guthon-{workflow,gss,sync}/SKILL.md` |
+| Claude 桌面版（聊天） | 用户级 `claude_desktop_config.json` 的 `mcpServers.guthon`（macOS `~/Library/Application Support/Claude/`，Windows `%APPDATA%\Claude\`），命令带 `-w <项目>` |
 | Codex | `AGENTS.md`、用户级 `~/.codex/config.toml` 的 `[mcp_servers.guthon]` |
 | CodeBuddy | `.codebuddy/mcp.json`、`CODEBUDDY.md` |
 | VS Code（Copilot Agent 模式） | `.vscode/mcp.json`、`.github/copilot-instructions.md`、`AGENTS.md`；检测到官方 “Guthon Language Support” 插件时另在 `.vscode/settings.json` 的 `files.associations` 中加入 `"src/**/*.gss": "guthonscript"` |

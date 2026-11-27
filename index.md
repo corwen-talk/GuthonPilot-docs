@@ -3,13 +3,13 @@ layout: home
 hero:
   name: GuthonPilot
   text: 谷神低码平台的 AI 开发助手
-  tagline: 让 Claude Code、Codex、CodeBuddy、VS Code 里的 Agent 从一句话需求完成分析、编码、校验、同步与验证——每一次写平台都由人确认。
+  tagline: 让 Claude 桌面版、Codex、VS Code、CodeBuddy 里的 Agent 从一句话需求完成分析、编码、校验、同步与验证——每一次写平台都由人确认。Windows 双击安装，macOS 一行命令。
   actions:
     - theme: brand
       text: 五分钟上手
       link: /guide/quick-start
     - theme: alt
-      text: 安装
+      text: 下载安装
       link: /guide/install
     - theme: alt
       text: 常见问题

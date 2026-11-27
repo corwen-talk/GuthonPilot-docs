@@ -28,8 +28,8 @@ GuthonPilot 的输出与诊断包会自动脱敏它知道的秘密，但**自动
 
 | 内容 | 怎么取得 | 说明 |
 | --- | --- | --- |
-| 版本 | `gpilot --version` | 从源码运行时再附 `git rev-parse --short HEAD` |
-| 操作系统 | 如 Windows 11、macOS 15、Ubuntu 22.04 | 以及安装方式：单文件版 / 源码 |
+| 版本 | `gpilot --version` | |
+| 操作系统 | 如 Windows 11、macOS 15、Ubuntu 22.04 | 以及安装方式：双击安装 / 一行命令 |
 | 客户端 | Claude Code / Codex / CodeBuddy / VS Code 及其版本 | `gpilot setup --detect` 会列出探测到的版本 |
 | 自检结果 | `gpilot --json doctor` | 输出已脱敏；仍请检查其中的路径与项目名 |
 | 复现步骤 | 从哪个命令或哪句话开始，到哪一步出错 | 能在沙箱（`gpilot new demo --demo`）中复现最好 |

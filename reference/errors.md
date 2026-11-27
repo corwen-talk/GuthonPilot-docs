@@ -299,8 +299,9 @@ CLI（`--json`）与 MCP 工具出错时都返回同一种结构：
 
 | `data.reason` | 含义 |
 | --- | --- |
-| `NO_RELEASE_SOURCE` | 没有发布地址（既无 `--from` 也无 `GPILOT_RELEASE_URL`，或仍是占位地址） |
-| `NOT_SINGLE_FILE` | 从源码运行，不能自更新 |
+| `NO_RELEASE_SOURCE` | 发布地址无效（`--from` 或 `GPILOT_RELEASE_URL` 是旧的占位地址 `releases.invalid`） |
+| `NOT_SINGLE_FILE` | 不是单文件安装版，不能自更新或自安装 |
+| `TARGET_BUSY` | （`gpilot install`，错误码 `PERMISSION_DENIED`）安装目录中的程序正被使用，无法替换 |
 | `NEED_YES` | 非交互模式下没有 `--yes` |
 | `KEY_OVERRIDE_REFUSED` | 单文件版中设置了 `GPILOT_TRUSTED_KEY_FILE` 而没有 `--allow-key-override` |
 | `UPDATE_IN_PROGRESS` | 另一个更新正在进行 |
