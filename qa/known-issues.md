@@ -43,7 +43,7 @@ outline: [2, 3]
 
 | 项目 | 状态 | 说明 / 临时办法 |
 | --- | --- | --- |
-| Windows、macOS 单文件程序 | 发布前冒烟测试 | 发布工作流在 Windows / macOS（Apple 芯片）/ Linux 的原生运行器上构建，并用 `install.sh`、`install.ps1`、`GuthonPilot-Setup.exe` 实际安装后运行 `gpilot --version` 与客户端探测（D-034）。Intel Mac 版是交叉编译的，未在 Intel 机器上试运行 |
+| Windows、macOS 单文件程序 | 发布前冒烟测试 | 发布工作流在 Windows 与 Linux 的原生运行器上构建，并用 `install.sh`、`install.ps1`、`GuthonPilot-Setup.exe` 实际安装后运行 `gpilot --version` 与客户端探测。macOS 版在 Linux 上交叉编译并做 ad-hoc 签名，发布前没有在 Mac 上试运行（账号暂无 macOS 运行器，D-034） |
 | Windows 双击安装的 SmartScreen 提示 | 已知限制 | 没有商业代码签名证书：“更多信息 → 仍要运行”；或用 PowerShell 一行命令（会校验签名） |
 | macOS 双击安装 | 不提供 | 没有 Apple 开发者账号无法公证，浏览器下载的程序会被 Gatekeeper 拦截；用终端一行命令安装（D-034） |
 | Claude 桌面版（聊天）同时只连一个项目 | 设计取舍 | 聊天端不按目录区分项目，MCP 命令带 `-w <项目>`；在另一个项目中 `gpilot setup --clients claude-desktop` 即切换（D-033） |
@@ -58,6 +58,7 @@ outline: [2, 3]
 
 | 项目 | 状态 | 说明 / 临时办法 |
 | --- | --- | --- |
+| 守护进程使用启动它的进程的环境变量 | 已知限制 | 守护进程由第一个需要它的 gpilot 进程拉起，之后的命令与 MCP 服务都连到它。`GPILOT_CRED_*` 等环境变量以拉起它的进程为准：若由客户端启动的 MCP 服务先拉起、而客户端没有这些变量，之后终端里设置的变量不起作用。改了环境变量后执行 `gpilot daemon stop`，再从设置好变量的终端运行任一命令 |
 | 桌面应用与 CLI 共用配置（A-07） | 假设，未核实 | Claude 桌面应用中的 Code 是否读 `.mcp.json`、`CLAUDE.md`、`.claude/`；Codex 桌面应用是否读 `~/.codex/config.toml` 与 `AGENTS.md`。四个客户端的人工验收（T0.17）尚未进行 |
 | CodeBuddy 的项目级 MCP 配置路径 `.codebuddy/mcp.json` | 假设 | Codex、CodeBuddy 桌面应用的安装路径也是推断（D-012）。不生效时请在 CodeBuddy 中手动添加 MCP 服务 `gpilot mcp`（绝对路径），并反馈 |
 | CodeBuddy 的扩展目录 `~/.codebuddy/extensions`（用于检测官方插件） | 假设 | D-029 |
@@ -169,7 +170,6 @@ outline: [2, 3]
 | `gpilot --no-daemon sync confirm` 与 `sandbox seed-kb` 的输出被脱敏 | 一次性令牌与沙箱公开 Key `sandbox-kb-key` 按原样输出 |
 | doctor 的凭据库检查只试读 | 实际写入、读回并删除一个探测值，不能保存时报 WARN |
 | `gpilot validate` 只做语法检查 | 对全部对象运行完整校验管线，打印汇总行，有 error 时退出码 1 |
-| `--json` 时命令行参数错误不是 JSON | 输出 `{ ok: false, error: { code: "INVALID_INPUT", … } }` |
 | MCP prompts 留下字面的 `$ARGUMENTS` | 替换为用户的请求 |
 | `guthon_read` 的 node 模式返回旧格式 | 返回节点的原生 XML 片段 |
 | 增量拉取的“未变”计数为 0 | 按 versionMac 跳过的对象计入“未变” |

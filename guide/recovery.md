@@ -167,6 +167,7 @@
 - 对象有**未暂存的本地修改**时拒绝回退，先处理掉这些修改。
 - 回退标记会进入计划、预写日志、审计与回执。
 - `gpilot sync rollback` 不改变任务状态；需要重做时另用 `guthon_task rollback` 把任务退回 implementing（见 [任务工作流](/guide/workflow)）。
+- 不能回退到已完成（done）的任务：会报 `GATE_NOT_MET`（`data.reason: TASK_DONE`）。新建一个任务，再用 `gpilot sync rollback <计划号> --task <新任务>`。
 
 ### 不能自动回退的内容
 

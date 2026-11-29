@@ -71,9 +71,9 @@ gpilot doctor
 ```
 
 ```text
-[OK  ] 引擎: gpilot 0.1.0 (node v22.23.5, linux-x64) /opt/node22/bin/node
-[OK  ] 内置资源（API 目录、模板、规则）: ~/GuthonPilot/assets
-[OK  ] GSS 语法分析器（WASM）: ~/GuthonPilot/packages/gss/assets/tree-sitter-gss.wasm
+[OK  ] 引擎: gpilot 0.1.0 (bun 1.4.4, darwin-arm64, single-file) ~/GuthonPilot/gpilot
+[OK  ] 内置资源（API 目录、模板、规则）: ~/GuthonPilot/.gpilot/assets-0.1.0-b1d07b58384f/assets
+[OK  ] GSS 语法分析器（WASM）: ~/GuthonPilot/.gpilot/assets-0.1.0-b1d07b58384f/assets/gss/tree-sitter-gss.wasm
 [OK  ] 守护进程: pid 1064
 [OK  ] 项目配置: demo (sandbox, local-dev)
 [OK  ] 索引: 59 个对象
@@ -84,6 +84,8 @@ gpilot doctor
        -> 执行 gpilot setup 配置知识库地址与 Key
 [OK  ] 客户端 Claude Code: 已安装 2.1.332; 已写入配置
 [OK  ] 客户端 Claude Code 的 MCP 握手: 握手成功，发现 14 个工具（894 ms，服务版本 0.1.0）
+[OK  ] 客户端 Claude Desktop: 已安装 1.0.211; 已写入配置
+[OK  ] 客户端 Claude Desktop 的 MCP 握手: 握手成功，发现 14 个工具（340 ms，服务版本 0.1.0）
 [OK  ] 客户端 Codex: 未检测到; 已写入配置
 [OK  ] 客户端 Codex 的 MCP 握手: 握手成功，发现 14 个工具（894 ms，服务版本 0.1.0）
 [WARN] 客户端 CodeBuddy: 未检测到; 未接入本项目
@@ -121,7 +123,7 @@ gpilot doctor
      { "id": "svc:SYS-WMS/PG-WMS-SVC-INBOUND-AUDIT", "name": "入库单审核", "type": "svc", "snippet": "… → 逐行入库过账 → 回写 …" } ] }
    ```
 
-3. `guthon_impact`（id: stockIn，direction: in，depth: 2）：
+3. `guthon_impact`（id: `proc:DS-WMS/PR-WMS-STOCK.stockIn`，direction: in，depth: 2）。工具只认完整的对象标识（ObjectId），所以 Agent 先用 `guthon_search` 找到它：
 
    ```json
    { "id": "proc:DS-WMS/PR-WMS-STOCK.stockIn",

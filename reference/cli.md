@@ -40,7 +40,7 @@ outline: [2, 3]
 - 命令行参数错误（未知命令、未知选项、缺少必填参数）在 `--json` 下同样是这种结构，错误码为 `INVALID_INPUT`，`data.commander` 给出具体类别：
 
 ```json
-{ "ok": false, "error": { "code": "INVALID_INPUT", "message": "参数无效：missing required argument 'taskId'", "hint": "按工具的输入 schema 修正参数后重试", "data": { "commander": "commander.missingArgument" } } }
+{ "ok": false, "error": { "code": "INVALID_INPUT", "message": "参数无效：missing required argument 'taskId'", "hint": "检查命令参数（gpilot <命令> --help 查看用法）", "data": { "commander": "commander.missingArgument" } } }
 ```
 
 - `error.code` 取值见 [错误码](./errors)；`data` 只在有结构化明细时出现。所有输出（文本与 JSON）在写出前都经过脱敏；只有 `sync confirm` 打印的一次性令牌与 `sandbox seed-kb` 提示的沙箱公开 Key 按原样输出。
@@ -50,7 +50,7 @@ outline: [2, 3]
 | `0` | 成功 |
 | `1` | 命令抛出错误（任何错误码），或命令本身判定未通过：`doctor` 有 `fail` 项、`validate` 有 error、`sync push` 结果不是 `ok`、`eval judge` 判定失败 |
 
-参数写错（未知选项、缺少必填参数）由命令行解析器直接报错，退出码同样非 0，此时即使带 `--json` 也不是 JSON 输出。
+不带 `--json` 时，参数错误同样以一行 `INVALID_INPUT: 参数无效：…` 输出到 stderr，退出码为 1。错误的 `data` 中的要点（如 `missing`、`candidates`）在文本模式下也会打印出来；终端里的提示是写给人的（如“用 -w 指定项目”），`--json` 的 `hint` 同样如此，MCP 工具返回的 `hint` 则是写给 Agent 的。
 
 ### 只能由人执行的命令 {#human-only}
 

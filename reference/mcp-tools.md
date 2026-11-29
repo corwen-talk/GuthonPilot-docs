@@ -21,6 +21,9 @@ GuthonPilot 的 MCP 服务名为 `guthon`，提供 15 个工具、4 个 prompts�
 | `cursor` | string | 上一次返回的 `cursor`，用于继续读取被截断的部分 |
 
 所有工具的输入对象都是严格的（`additionalProperties: false`）：多传字段会报 `INVALID_INPUT`。
+调用不存在的工具也报 `INVALID_INPUT`（`data.reason: UNKNOWN_TOOL`，`data.known` 列出全部工具名）。
+
+返回中的文件路径：`guthon_read`、`guthon_search` 给出相对项目根目录的路径（以 `src/` 开头）；`guthon_stage`、`guthon_diff` 中的 `path` 相对 `src/` 目录（不带 `src/` 前缀）。
 
 ### 返回格式 {#result}
 

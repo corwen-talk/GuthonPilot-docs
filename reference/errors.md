@@ -119,7 +119,7 @@ CLI（`--json`）与 MCP 工具出错时都返回同一种结构：
 - **何时出现**：
   - `guthon_stage` 的 `edits[].expectedHash` 不等于文件当前哈希（文件在读之后被改过）。`data`：`id`、`currentHash`、`mismatches`。整批编辑都不写入。
   - `plan` 时暂存状态有问题：暂存之后又改了文件（`stagedDiffers`）、文件被删（`workingCopyMissing`）、暂存之后拉取过新版本（`baselineMoved`）、暂存快照缺失（`snapshotMissing`）。`data`：`task`、`problems[]`、`action`。
-  - `sync rollback` 时对象有未暂存的本地修改。`data.objects`。
+  - `sync rollback` 时对象的工作副本与基线不同（有尚未推送的修改，包括已暂存在其他任务中的）。`data.objects`、`data.message`。
 - **怎么办**：重新 `guthon_read` 后基于最新内容修改；plan 的问题按 `problems` 处理后重新 `guthon_stage`。
 
 ### OUT_OF_SCOPE {#out-of-scope}
@@ -198,7 +198,7 @@ CLI（`--json`）与 MCP 工具出错时都返回同一种结构：
 
 - **message**：平台写入需要人确认
 - **hint**：把变更计划展示给用户，由用户在客户端确认或执行 gpilot sync confirm <计划号>；模型不能自行生成确认令牌
-- **何时出现**：推送时没有有效的确认令牌；`gpilot sync push` 在非终端环境运行又没有 `--yes` / `--token`，或在询问时回答了“否”。`data.needsDdlToken` 表示计划是否含 DDL。
+- **何时出现**：推送时没有有效的确认令牌；`gpilot sync push` 在非终端环境运行又没有 `--yes` / `--token`，或在询问时回答了“否”。`data`：引擎拒绝时为 `planId`、`needsDdlToken`（计划是否含 DDL）；`gpilot sync push` 自己拒绝时为 `planId` 与 `reason`（`NO_TTY` 没有终端又没有 `--yes`，`DECLINED` 回答了“否”）。
 - **怎么办**：人在终端执行 `gpilot sync push <计划号>`；完整权限下在客户端批准 push 调用。
 
 ### TOKEN_EXPIRED {#token-expired}
