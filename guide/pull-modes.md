@@ -51,7 +51,7 @@ outline: [2, 3]
 |   | 数据库方式：主数据库地址（主机:端口/库名，如 192.168.2.107:3306/basicdata_jssg）、数据库账号（建议使用只读账号）、数据库密码（只保存在系统凭据库，不写入任何文件） | 默认按 MySQL 连接；PostgreSQL 可写成 `postgresql://主机:端口/库名` |
 |   | SVN 方式：SVN 仓库地址、SVN 账号（匿名访问可留空）、SVN 密码（只保存在系统凭据库） | 账号留空时不问密码 |
 | 4 | 子系统编码（多个用逗号分隔） | 必填 |
-| 5 | 数据源编码（逗号分隔，可留空） | 只有数据库 / SVN 方式问。见 [拉取范围](#scope) 中的提醒 |
+| 5 | 数据源编码（逗号分隔，可留空） | 只有数据库 / SVN 方式问。数据库方式一般留空（关联的数据源自动纳入）；SVN 方式见 [拉取范围](#scope) 中的提醒 |
 | 6 | 拉取哪些类型的对象？（空格勾选，回车确认） | 默认全选 |
 | 7 | 只拉取名称或编码匹配的对象（* 为通配符，逗号分隔；留空表示全部） | 可回车跳过 |
 | 8 | 不拉取名称或编码匹配的对象（* 为通配符，逗号分隔；可留空） | 可回车跳过 |
@@ -87,19 +87,39 @@ gpilot new jssg --source db --url http://192.168.2.107:8080 --db 192.168.2.107:3
 
 ## 数据库方式拉取 {#db}
 
-### 为什么第一次用要先准备“映射”
+### 直接就能拉取：内置的标准主库映射
 
-平台把页面、服务组件、过程函数等存在主数据库的哪张表、哪一列，各版本都不一样，而且没有公开文档。GuthonPilot 用一份**数据库映射**来描述：每种对象写一条只读的 SELECT 查询。
+平台把页面、服务组件、过程函数等存在主数据库的哪张表、哪一列，由一份**数据库映射**来描述：每种对象一条只读的 SELECT 查询。
 
-内置的映射名为 `guthon-1.5`，但**目前还是空的**——还没有人按真实的 1.5 数据库核对过表结构（`calibrated: false`）。所以在映射填好之前，数据库方式拉取会被拒绝，提示：
+内置的映射名为 `guthon-1.5`，对应谷神**标准主库**的表：
 
-```text
-数据库映射 guthon-1.5 还没有按真实数据库校准，暂时不能拉取：先运行 gpilot db probe 生成表结构报告，再按报告填写映射（见教程“数据库方式拉取”）
-```
+| 对象 | 主库中的表 |
+| --- | --- |
+| 页面、服务组件 | `gd_module_page`（页面内容在 `XML` 列，其中类型为 0 的是服务组件） |
+| 过程函数 | `gd_procedure`、`gd_procedure_script` |
+| 系统脚本 | `gd_system_script` |
+| 表 | `gd_tables`、`gd_tables_field` |
+| 视图 | `gdp_tables_views` |
+| 单据类型 | `gd_bill_type` |
+| 子系统与数据源 | `gd_system` |
 
-这不是你的操作有误。按下面三步解决。
+所以新建好数据库方式的项目后，**直接点“拉取源码”即可**（命令行是 `gpilot pull`）。几点说明：
 
-### 第 1 步：生成表结构报告
+- 只拉取**已签入**且没有错误标记的页面与过程函数（还在签出中、从未签入过的不拉取）。
+- 子系统关联的数据源会**自动纳入范围**：过程函数、表、视图不需要你再单独填“数据源编码”。
+- 这份映射的表名、列名来自公开资料，**还没有在真实的主库上运行过**。如果你的主库结构不同，对应的那一类对象会被跳过，拉取结果里会写明，例如：
+
+  ```text
+  拉取完成：新增 812，更新 0，未变 0，冲突 0
+  有 1 项被跳过（<类型>:* 表示这一类对象的查询在主库上失败，通常是表或列与映射不同；其余是内容无法转换的对象）：
+    view:*: Table 'basicdata_jssg.gdp_tables_views' doesn't exist
+  ```
+
+  其余类型照常拉取。个别页面的内容无法转换时，也只跳过那一个页面并列出原因。遇到这两种情况，请按下面的办法把报告发给维护者。
+
+### 不知道子系统编码？先看一眼主库
+
+新建项目时要填“子系统编码”。不清楚有哪些子系统时，可以先随便填一个建好项目，然后：
 
 - **VS Code**：在项目列表中该项目下点 **检查数据库映射**。完成后会自动打开报告，并提示“已生成表结构报告：N 张表，N 张疑似存放源码。”
 - **命令行**：在项目目录执行 `gpilot db probe`：
@@ -108,18 +128,20 @@ gpilot new jssg --source db --url http://192.168.2.107:8080 --db 192.168.2.107:3
   已生成表结构报告 ~/GuthonPilot/projects/jssg/db-probe.md：共 N 张表 / 视图，N 张疑似存放源码。把它发给维护者，或按报告填写数据库映射
   ```
 
-报告写在项目文件夹里：`db-probe.md`（给人看）和 `db-probe.json`（同样内容的机器可读版本）。它**只读取表结构**——表名、列名、类型、注释，不读任何数据行，不含业务数据。看起来存放源码的表（列名像 script、xml、content、sql、source 等，且是长文本）标有 ★，排在最前面。
+报告 `db-probe.md` 的末尾有一张**子系统**表（编码、ID、名称、数据源）。把需要的“编码”填进项目的拉取范围（VS Code 点 **拉取范围**，或 `gpilot scope --systems 编码1,编码2`），再拉取。范围里写子系统编码或子系统 ID 都可以。
+
+报告的其余部分是主库的表结构——表名、列名、类型、注释；它**不读任何数据行，不含业务数据**。看起来存放源码的表标有 ★。
 
 ::: details 加 --samples：附带几行样例
-`gpilot db probe --samples` 会对标 ★ 的表额外取前 3 行的短列（每个值截断到 40 个字符，跳过名字像密码、密钥的列），方便判断哪一列是编码、哪一列是名称。**这会包含少量真实数据**：发给别人之前请先打开检查。`--out <目录>` 可以把报告写到别的目录。
+`gpilot db probe --samples` 会对标 ★ 的表额外取前 3 行的短列（每个值截断到 40 个字符，跳过名字像密码、密钥的列）。**这会包含少量真实数据**：发给别人之前请先打开检查。`--out <目录>` 可以把报告写到别的目录。
 :::
 
-### 第 2 步：把报告发给维护者，或自己填写映射
+### 拉取结果里有“被跳过”的项怎么办
 
-- **最省事**：把 `db-probe.md` 发给 GuthonPilot 维护者（按 [如何提交问题](/qa/report) 提交），说明平台版本。维护者据此补全内置的 `guthon-1.5` 映射，更新 GuthonPilot 后即可直接拉取。
-- **自己填**：熟悉 SQL 的话，按下面的格式写一份映射文件，马上就能用。
+- **最省事**：把 `db-probe.md` 和拉取时显示的跳过原因发给 GuthonPilot 维护者（按 [如何提交问题](/qa/report) 提交），说明平台版本。维护者据此修正内置映射。
+- **自己改**：熟悉 SQL 的话，复制一份映射按你的主库修改，见下一节。
 
-### 第 3 步（自己填）：映射文件的格式
+### 映射文件的格式（主库结构不同时才需要）
 
 映射是一个 JSON 文件：
 
@@ -128,8 +150,9 @@ gpilot new jssg --source db --url http://192.168.2.107:8080 --db 192.168.2.107:3
 | `name` | 映射的名字（任取） |
 | `description` | 说明（可选） |
 | `platformVersion` | 平台版本（可选，只用于显示） |
-| `calibrated` | 是否已按真实数据库核对。**填好并核对后改成 `true`**，否则拉取仍会被拒绝 |
-| `objects` | 每种对象一条：`{ "type": 对象类型, "sql": 只读查询 }` |
+| `calibrated` | 映射是否可用。自己写的映射填好后改成 `true`，否则拉取会被拒绝并提示先运行 `gpilot db probe` |
+| `datasources` | 可选。一条列出子系统的查询，列别名 `system_code`（子系统编码）、`system_id`、`system_name`、`datasource_code`（关联的数据源）。有它时，范围内子系统的数据源自动纳入拉取范围 |
+| `objects` | 每种对象一条：`{ "type": 对象类型, "sql": 只读查询, "shape": 形态 }`，`shape` 可省略 |
 
 `type` 取 `page`（页面）、`svc`（服务组件）、`proc`（过程函数）、`table`（表）、`view`（视图）、`script`（系统脚本）、`menu`（菜单）、`param`（模块参数）、`billtype`（单据类型）、`combo`（下拉组件）。不需要的类型不写即可。
 
@@ -138,16 +161,27 @@ gpilot new jssg --source db --url http://192.168.2.107:8080 --db 192.168.2.107:3
 | 列别名 | 必需 | 含义 |
 | --- | --- | --- |
 | `owner` | 是 | 归属：页面、服务组件、系统脚本、菜单、模块参数、单据类型、下拉组件填**子系统编码**；过程函数、表、视图填**数据源编码** |
-| `key` | 是 | 平台主键，例如页面编码、表名；过程函数是“过程编码.函数编码” |
+| `object_key`（或 `key`） | 是 | 平台主键，例如页面编码、表名；过程函数是“过程编码.函数编码”。`key` 在 MySQL 中是保留字，建议用 `object_key` |
 | `content` | 是 | 源码，与接口方式下载的内容同一格式：页面为模块 XML，过程函数、服务组件为脚本 |
 | `name` | 否 | 显示名称，缺省用 `key` |
 | `version` | 否 | 版本号或最后修改时间。没有时用内容哈希，增量拉取照样可用 |
-| `meta_*` | 否 | 其余元数据，去掉 `meta_` 前缀后保存，如 `meta_procedureId` → `procedureId` |
+| `product_content` | 否 | 产品层（被继承）的内容。本层 `content` 为空时正文用它；否则记为元数据 |
+| `meta_*` | 否 | 其余元数据，去掉 `meta_` 前缀后保存，如 `meta_procedureId` → `procedureId`。过程函数的 `meta_alias`（过程包别名）用于解析调用关系 |
 
 缺少 `owner`、`key` 或 `content` 的行会被跳过。查询的要求：
 
 - 每条只能是**一条 SELECT**，末尾不要加分号；不能有 `${…}` 拼接、`SELECT … INTO`、加锁读取，也不能出现 `SET`、`UPDATE` 等写入类关键字。不符合时报“只读 SQL 校验未通过：…”并说明原因。
-- MySQL 中 `key` 是保留字，别名要写成 `` `key` ``（PostgreSQL 写 `"key"`）。
+- `shape`（形态）决定结果行怎样变成对象的内容：
+
+  | `shape` | 用途 |
+  | --- | --- |
+  | 省略（`text`） | `content` 列原样作为内容（过程函数、系统脚本） |
+  | `page-json` | `content` 是主库里的页面 JSON：其中 `pageType` 为 0 的自动识别为服务组件，其余转换成页面格式 |
+  | `grouped-json` | 一个对象有多行（如表的各个字段）：`h_*` 列是对象本身的属性，`f_*` 列组成 `fields` 列表；列名由下划线转成驼峰（`f_field_id` → `fieldId`） |
+  | `row-json` | 一行一个对象，`f_*` 列组成内容（如单据类型） |
+  | `view-sql` | `content` 是视图的 SQL |
+
+- 想看内置映射的完整写法，可参考安装目录下 `.gpilot/assets-…/assets/db-profiles/guthon-1.5.json`。
 - 每条查询最多取 200000 行；超出时提示“… 类对象的查询结果超过行数上限，请在映射中加条件或用拉取范围缩小”，可以在 SQL 里加 `WHERE` 条件。
 
 下面是一个**完整示例**。注意：**表名、列名都是虚构的**，只用来演示写法；真实的表名请以你的 `db-probe.md` 为准。
@@ -161,15 +195,15 @@ gpilot new jssg --source db --url http://192.168.2.107:8080 --db 192.168.2.107:3
   "objects": [
     {
       "type": "page",
-      "sql": "SELECT p.sys_code AS owner, p.page_code AS `key`, p.page_name AS name, p.module_xml AS content, p.update_time AS version FROM demo_page p WHERE p.page_type = 'page'"
+      "sql": "SELECT p.sys_code AS owner, p.page_code AS object_key, p.page_name AS name, p.module_xml AS content, p.update_time AS version FROM demo_page p WHERE p.page_type = 'page'"
     },
     {
       "type": "svc",
-      "sql": "SELECT p.sys_code AS owner, p.page_code AS `key`, p.page_name AS name, p.service_script AS content, p.update_time AS version FROM demo_page p WHERE p.page_type = 'service'"
+      "sql": "SELECT p.sys_code AS owner, p.page_code AS object_key, p.page_name AS name, p.service_script AS content, p.update_time AS version FROM demo_page p WHERE p.page_type = 'service'"
     },
     {
       "type": "proc",
-      "sql": "SELECT f.ds_code AS owner, CONCAT(f.proc_code, '.', f.fun_code) AS `key`, f.fun_name AS name, f.fun_script AS content, f.update_time AS version, f.proc_code AS meta_procedureId FROM demo_proc_fun f"
+      "sql": "SELECT f.ds_code AS owner, CONCAT(f.proc_code, '.', f.fun_code) AS object_key, f.fun_name AS name, f.fun_script AS content, f.update_time AS version, f.proc_code AS meta_procedureId FROM demo_proc_fun f"
     }
   ]
 }
@@ -192,7 +226,7 @@ gpilot new jssg --source db --url http://192.168.2.107:8080 --db 192.168.2.107:3
      }
      ```
 
-3. 确认映射里的 `calibrated` 是 `true`，然后在 VS Code 中点 **拉取源码**（或执行 `gpilot pull`）。
+3. 确认映射里的 `calibrated` 是 `true`，然后在 VS Code 中点 **拉取源码**（或执行 `gpilot pull`）。某一类对象的查询失败时只跳过那一类，并在结果里说明。
 
 拉取结果不对（例如对象归到了错误的子系统、内容为空）时，改映射里的 SQL 再拉取即可。欢迎把核对好的映射一并发给维护者，让其他人直接受益。
 
@@ -281,8 +315,8 @@ SVN 方式调用电脑上的 `svn` 命令。没有时会提示：“找不到 sv
 
 例如“只拉取 `*入库*`，不拉取 `*测试*`”：名称含“入库”的对象都拉取，但其中名称含“测试”的不拉取。
 
-::: warning 数据库 / SVN 方式要填数据源编码
-接口方式下，平台会告诉 GuthonPilot 子系统关联了哪些数据源，过程函数、表、视图会自动纳入。数据库方式和 SVN 方式拿不到这层关系：只有**写在“数据源”里**的数据源，其下的过程函数、表、视图才会被拉取。
+::: warning SVN 方式要填数据源编码
+接口方式和数据库方式（内置映射）下，子系统关联的数据源会自动纳入，过程函数、表、视图不用另填。SVN 方式拿不到这层关系：只有**写在“数据源”里**的数据源，其下的过程函数、表、视图才会被拉取。
 :::
 
 **修改范围：**

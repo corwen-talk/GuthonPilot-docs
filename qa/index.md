@@ -90,20 +90,22 @@ gpilot -w demo sync status
 
 ### 老版本平台（1.5）怎么拉取源码？ {#old-platform}
 
-1.5 这类老版本平台没有可用的开发接口，新建项目时“源码从哪里拉取”选 **平台主数据库**，填主数据库地址（格式 `主机:端口/库名`，如 `192.168.2.107:3306/basicdata_jssg`）和数据库账号（建议只读账号）。注意：数据库方式第一次使用前要准备“数据库映射”，内置映射目前还没有校准，见下一条和 [数据库方式拉取](/guide/pull-modes#db)。
+1.5 这类老版本平台没有可用的开发接口，新建项目时“源码从哪里拉取”选 **平台主数据库**，填主数据库地址（格式 `主机:端口/库名`，如 `192.168.2.107:3306/basicdata_jssg`）和数据库账号（建议只读账号）。建好后直接点“拉取源码”；子系统关联的数据源会自动纳入。不清楚子系统编码时，点“检查数据库映射”，报告末尾有子系统清单。详见 [数据库方式拉取](/guide/pull-modes#db)。
 
 数据库方式只读：可以让 AI 阅读、解释代码，不能把修改写回平台。
 
 <small>来源：D-036 · v0.2.0</small>
 
-### 拉取时提示“数据库映射还没有按真实数据库校准” {#db-uncalibrated}
+### 数据库方式拉取后提示“有 N 项被跳过” {#db-uncalibrated}
 
-完整提示是“数据库映射 guthon-1.5 还没有按真实数据库校准，暂时不能拉取：先运行 gpilot db probe 生成表结构报告，再按报告填写映射”。这不是操作错误：平台把源码存在哪张表、哪一列没有公开文档，内置的 `guthon-1.5` 映射还是空的。
+内置的 `guthon-1.5` 映射按谷神标准主库（`gd_module_page`、`gd_procedure_script` 等表）编写，还没有在真实主库上运行过。你的主库里某张表或某一列不同的话，那一类对象会被跳过并写明原因（如 `view:*: Table '…' doesn't exist`），其余类型照常拉取；个别页面内容无法转换时只跳过那个页面。
 
 处理办法：
 
-1. 在 VS Code 侧边栏该项目下点 **检查数据库映射**（或在项目目录执行 `gpilot db probe`），项目文件夹里会生成 `db-probe.md`，只包含表结构，不含业务数据；
-2. 把 `db-probe.md` 按 [如何提交问题](./report) 发给维护者，或参照 [映射文件的格式](/guide/pull-modes#db) 自己填写映射、把 `calibrated` 改为 `true`，再在 `project.json` 的 `provider.dbProfile` 中指向它。
+1. 在 VS Code 侧边栏该项目下点 **检查数据库映射**（或在项目目录执行 `gpilot db probe`），项目文件夹里会生成 `db-probe.md`，只包含表结构和子系统清单，不含业务数据；
+2. 把 `db-probe.md` 和跳过原因按 [如何提交问题](./report) 发给维护者，或参照 [映射文件的格式](/guide/pull-modes#db) 自己改一份映射，再在 `project.json` 的 `provider.dbProfile` 中指向它。
+
+如果提示的是“数据库映射 … 还没有按真实数据库校准”，说明项目用的是一份自己写的、`calibrated` 仍为 `false` 的映射：填好后改成 `true`。
 
 SVN 方式的“SVN 映射 default 还没有按真实仓库校准”同理，用 `gpilot svn probe` 生成 `svn-probe.md`，见 [SVN 方式拉取](/guide/pull-modes#svn)。
 

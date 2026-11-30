@@ -58,10 +58,11 @@ outline: [2, 3]
 
 | 项目 | 状态 | 说明 / 临时办法 |
 | --- | --- | --- |
-| 内置数据库映射 `guthon-1.5` 未校准 | **未校准** | 1.5 平台主数据库的表结构没有文档，开发时也没能连接真实的 1.5 数据库，内置映射是空的（`calibrated: false`）。数据库方式拉取会被拒绝（`UNSUPPORTED`，`data.reason: PROFILE_UNCALIBRATED`）。临时办法：点“检查数据库映射”或运行 `gpilot db probe`，把 `db-probe.md` 发给维护者，或按 [数据库方式拉取](/guide/pull-modes#db) 自己填写映射（D-036） |
+| 内置数据库映射 `guthon-1.5` 未在真实主库上运行过 | **未实测** | 按谷神标准主库的表（`gd_module_page`、`gd_procedure`、`gd_procedure_script`、`gd_system_script`、`gd_tables`、`gd_tables_field`、`gdp_tables_views`、`gd_bill_type`、`gd_system`）编写，表名与列名取自公开资料（GuthonCodeTool 的默认映射），只用假数据库测试过。主库结构不同时，那一类对象被跳过并在拉取结果的“跳过”中说明；页面 JSON 无法转换时只跳过该页面。请把 `db-probe.md` 与跳过原因发给维护者（D-038） |
+| 数据库方式只拉取已签入的对象 | 设计如此 | 内置映射只取 `CHECK_IN_DATE` 非空且没有错误标记的页面与过程函数；签出中未签入的修改、菜单与模块参数不拉取 |
 | 内置 SVN 路径映射 `default` 未校准 | **未校准** | 没有测试仓库，内置规则为空；拉取会被拒绝。临时办法：`gpilot svn probe` 生成 `svn-probe.md`，按 [SVN 方式拉取](/guide/pull-modes#svn) 编写路径映射 |
 | 数据库 / SVN 方式只读 | 设计如此 | 只拉取源码作为参考：不写数据库、不写 SVN、不能推送回平台（`UNSUPPORTED`，`data.reason: READ_ONLY_SOURCE`）。修改请在平台中完成，或在 2.0 及以上平台改用接口方式 |
-| 数据库 / SVN 方式的数据源归属 | 已知限制 | 拿不到子系统与数据源的关联：过程函数、表、视图只有在 `scope.sharedDatasources`（“数据源编码”）中列出其数据源时才会拉取 |
+| SVN 方式的数据源归属 | 已知限制 | SVN 方式拿不到子系统与数据源的关联：过程函数、表、视图只有在 `scope.sharedDatasources`（“数据源编码”）中列出其数据源时才会拉取。数据库方式用内置映射时会自动纳入关联的数据源 |
 | 数据库 / SVN 方式只用假数据库与假 svn 测试过 | 未实测 | 没有对真实的平台主数据库或 SVN 仓库运行过拉取 |
 | Oracle、SQL Server 主数据库 | 未实现 | 数据库方式只支持 MySQL 与 PostgreSQL |
 
