@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 已知限制与待确认事项
 
-这里如实列出当前版本（0.1.0）的限制、尚未验证的假设与待确认的问题，依据 `docs/progress.md`、`docs/decisions.md`（D-xxx）与规格第 9 章（A-xx 假设、Q-xx 待确认），以及编写本文档时对代码的核对。每条给出状态与临时办法。编写文档时发现并已在 0.1.0 中修复的问题见文末 [已修复](#fixed)。
+这里如实列出当前版本（0.2.0）的限制、尚未验证的假设与待确认的问题，依据 `docs/progress.md`、`docs/decisions.md`（D-xxx）与规格第 9 章（A-xx 假设、Q-xx 待确认），以及编写本文档时对代码的核对。每条给出状态与临时办法。编写文档时发现并已在 0.1.0 中修复的问题见文末 [已修复](#fixed)。
 
 状态说明：**假设**——按推断实现，未在真实环境核实；**待确认**——需要用户或真实环境给出结论；**未实现**；**未实测**；**已知问题**——行为与预期不符。
 
@@ -53,6 +53,26 @@ outline: [2, 3]
 | install.sh 没有 openssl 时的后备 | 较弱 | 哈希与已签名清单一致后由下载的程序自校验签名；`GPILOT_REQUIRE_OPENSSL=1` 可禁止这一后备 |
 | `gpilot update` 的并发锁 | 已知限制 | “先检查后写入”，同时启动两个更新可能竞争；旧的资源解压目录不自动删除（D-028） |
 | 多人共用同一项目目录（共享盘，Q-04） | 不支持（默认） | 每人在自己的机器上建项目 |
+
+## 拉取方式（数据库 / SVN） {#pull-modes}
+
+| 项目 | 状态 | 说明 / 临时办法 |
+| --- | --- | --- |
+| 内置数据库映射 `guthon-1.5` 未校准 | **未校准** | 1.5 平台主数据库的表结构没有文档，开发时也没能连接真实的 1.5 数据库，内置映射是空的（`calibrated: false`）。数据库方式拉取会被拒绝（`UNSUPPORTED`，`data.reason: PROFILE_UNCALIBRATED`）。临时办法：点“检查数据库映射”或运行 `gpilot db probe`，把 `db-probe.md` 发给维护者，或按 [数据库方式拉取](/guide/pull-modes#db) 自己填写映射（D-036） |
+| 内置 SVN 路径映射 `default` 未校准 | **未校准** | 没有测试仓库，内置规则为空；拉取会被拒绝。临时办法：`gpilot svn probe` 生成 `svn-probe.md`，按 [SVN 方式拉取](/guide/pull-modes#svn) 编写路径映射 |
+| 数据库 / SVN 方式只读 | 设计如此 | 只拉取源码作为参考：不写数据库、不写 SVN、不能推送回平台（`UNSUPPORTED`，`data.reason: READ_ONLY_SOURCE`）。修改请在平台中完成，或在 2.0 及以上平台改用接口方式 |
+| 数据库 / SVN 方式的数据源归属 | 已知限制 | 拿不到子系统与数据源的关联：过程函数、表、视图只有在 `scope.sharedDatasources`（“数据源编码”）中列出其数据源时才会拉取 |
+| 数据库 / SVN 方式只用假数据库与假 svn 测试过 | 未实测 | 没有对真实的平台主数据库或 SVN 仓库运行过拉取 |
+| Oracle、SQL Server 主数据库 | 未实现 | 数据库方式只支持 MySQL 与 PostgreSQL |
+
+## 客户端扩展（VS Code / Claude 桌面版） {#extensions}
+
+| 项目 | 状态 | 说明 / 临时办法 |
+| --- | --- | --- |
+| VS Code 扩展（`GuthonPilot.vsix`） | **未实测** | 侧边栏、表单与对 `gpilot` 的调用只用模拟的 VS Code 环境与假 `gpilot` 测试过，没有在真实 VS Code 中运行（D-037）。遇到问题时可改用对应的 `gpilot` 命令（见各页“命令行方式”），并 [提交问题](./report) |
+| Claude 桌面版扩展（`GuthonPilot.mcpb`） | **未实测** | 没有在真实 Claude 桌面版中安装过，扩展清单也未经官方 mcpb 工具校验（D-037）。临时办法：改用配置向导写入的 `claude-desktop` 客户端，见 [在 Claude 桌面版中使用](/guide/claude-desktop#alternative) |
+| 安装程序自动安装扩展 | 未实测 | Windows 双击安装时检测 VS Code（`code` 命令或默认安装位置）与 Claude 桌面版后询问；下载按签名清单校验。失败只提示手动安装，不影响主程序的安装 |
+| macOS 一行安装不安装扩展 | 已知限制 | `install.sh` 不询问安装目录、项目目录与扩展；请手动安装扩展，项目目录用 `gpilot config projectsDir` 修改 |
 
 ## 客户端 {#clients}
 
@@ -105,7 +125,7 @@ outline: [2, 3]
 | --- | --- | --- |
 | Oracle、SQL Server | 未实现 | 配置中可以写 `dialect: oracle / sqlserver`，但查询会被拒绝（`INVALID_INPUT`，`data.rule: DIALECT_UNSUPPORTED`）。只支持 MySQL 与 PostgreSQL（已对真实容器测试） |
 | 会写数据的自定义函数 | 由只读事务兜底 | 关键字与函数黑名单无法覆盖所有自定义函数，最终依赖只读事务（D-025）。务必使用只读账号 |
-| 没有保存数据库密码的命令 | 已知限制 | 没有 gpilot 命令把数据库密码写进凭据库。用系统凭据库工具（服务名 `guthon-pilot`）或环境变量 `GPILOT_CRED_<引用名>` 提供，见 [只读数据库核对](/guide/database) |
+| 只读核对用的数据库密码 | 已知限制 | 数据库方式新建项目时（`gpilot new --db-password-env`、VS Code 表单）会把密码写进凭据库；但给接口方式项目另加的 `database` 段没有命令保存密码，用系统凭据库工具（服务名 `guthon-pilot`）或环境变量 `GPILOT_CRED_<引用名>` 提供，见 [只读数据库核对](/guide/database) |
 
 ## 同步与工作流 {#sync}
 

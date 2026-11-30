@@ -1,4 +1,14 @@
-# 接入客户端
+# 接入其他客户端
+
+“接入”就是把 GuthonPilot 的规则、命令和 MCP 服务（名为 guthon）写进 AI 客户端能读的位置，让客户端里的 AI 能使用 `guthon_*` 工具。
+
+::: tip 新手请先用图形界面
+- **VS Code 侧边栏**：在项目下点 **接入 AI 客户端**，勾选要用的客户端（VS Code（Copilot Chat）、Claude 桌面版 · Code 页签、Claude 桌面版 · 聊天、Codex 桌面应用、CodeBuddy），确定即可。见 [在 VS Code 中使用](/guide/vscode#project-buttons)。
+- **Claude 桌面版的聊天**：最简单的是安装 GuthonPilot 扩展，见 [在 Claude 桌面版中使用](/guide/claude-desktop)。
+- 用 [安装程序](/guide/install) 安装时，“接入哪些客户端”这一步也已经完成了。
+
+下面是给想了解细节、或习惯命令行的读者的技术说明：每个客户端写入哪些文件、首次使用怎么启用、怎么验证与卸载。
+:::
 
 `gpilot setup` 把同一套规则、命令和 MCP 服务写进各客户端能读的位置。每个客户端写哪些文件，由仓库 `packages/adapters/src/clients/*.ts` 中的适配表决定。
 
@@ -6,7 +16,7 @@
 gpilot setup --clients claude-code,claude-desktop,codex,codebuddy,vscode
 ```
 
-客户端 id：`claude-code`（Claude 桌面版的 Code 页签）、`claude-desktop`（Claude 桌面版的聊天）、`codex`、`codebuddy`、`vscode`。用 [安装程序](/guide/install) 安装时，向导已经完成了这一步。不加 `--clients` 时，交互式向导会自动探测本机安装了哪些客户端并预选。只想看探测结果：
+客户端 id：`claude-code`（Claude 桌面版的 Code 页签）、`claude-desktop`（Claude 桌面版的聊天）、`codex`、`codebuddy`、`vscode`。不加 `--clients` 时，交互式向导会自动探测本机安装了哪些客户端并预选。只想看探测结果：
 
 ```bash
 gpilot setup --detect
@@ -45,7 +55,7 @@ VS Code（未检测到）  ~/.config/Code/User
 
 安装记录在项目的 `.pilot/adapters.json`，卸载时据此逐字节还原。
 
-## Claude Code 桌面版
+## Claude Code 桌面版 {#claude-code}
 
 适用于 Claude 桌面应用里的 **Code**（与 Claude Code 引擎读同一套项目配置）。
 
@@ -84,6 +94,10 @@ Code 不读聊天端的 `claude_desktop_config.json`；要在聊天中使用，�
 
 适用于 Claude 桌面应用的**聊天**界面（不打开项目目录，直接在对话中使用 guthon 工具）。
 
+::: tip 更简单的方式：Claude 桌面版扩展
+双击安装 `GuthonPilot.mcpb` 扩展，可以在 Claude 的“设置 → 扩展 → GuthonPilot”里直接选择项目目录，效果与本节的 `claude-desktop` 客户端相近，见 [在 Claude 桌面版中使用](/guide/claude-desktop)。两种方式选一种即可。
+:::
+
 | 文件 | 内容 |
 | --- | --- |
 | macOS `~/Library/Application Support/Claude/claude_desktop_config.json` | `mcpServers.guthon`：用户级 MCP 服务 |
@@ -97,7 +111,7 @@ Code 不读聊天端的 `claude_desktop_config.json`；要在聊天中使用，�
 
 **首次使用：** 完全退出 Claude（macOS 用 ⌘Q，Windows 在托盘图标上退出），重新打开；在设置的“开发者”中能看到 guthon 处于运行状态。
 
-## Codex 桌面版
+## Codex 桌面版 {#codex}
 
 | 文件 | 内容 |
 | --- | --- |
@@ -138,7 +152,7 @@ $ gpilot -w t2 uninstall --client codex
 ```
 :::
 
-## CodeBuddy
+## CodeBuddy {#codebuddy}
 
 | 文件（相对项目目录） | 内容 |
 | --- | --- |
@@ -151,7 +165,7 @@ $ gpilot -w t2 uninstall --client codex
 项目级 MCP 配置路径 `.codebuddy/mcp.json`、自定义命令目录、安装位置都**未在真实 CodeBuddy 中核实**。如果 CodeBuddy 没有识别到 guthon 服务，请 [提交问题](/qa/report) 并附上 `gpilot doctor` 的输出。
 :::
 
-## VS Code（Copilot Chat Agent 模式）
+## VS Code（Copilot Chat Agent 模式） {#vscode}
 
 | 文件（相对项目目录） | 内容 |
 | --- | --- |
@@ -159,6 +173,8 @@ $ gpilot -w t2 uninstall --client codex
 | `AGENTS.md` | 受管区块：规则入口 |
 | `.github/copilot-instructions.md` | 受管区块：同样的规则入口 |
 | `.vscode/settings.json` | 仅在检测到官方扩展时：`files.associations` 中 `"src/**/*.gss": "guthonscript"` |
+
+也可以在 [VS Code 侧边栏](/guide/vscode) 中点 **接入 AI 客户端** 完成接入。
 
 **首次使用：** 在 Copilot Chat 中切换到 Agent 模式，首次使用时按提示启动并信任 “guthon” 服务。不支持自定义命令时，可以直接用 MCP prompts（`guthon-dev` 等）。
 

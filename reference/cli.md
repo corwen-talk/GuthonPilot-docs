@@ -72,7 +72,8 @@ outline: [2, 3]
 
 | 命令组 | 子命令 | 作用 |
 | --- | --- | --- |
-| [项目](#project) | `new`、`login`、`pull` | 新建项目、登录平台、拉取对象 |
+| [项目](#project) | `new`、`login`、`pull`、`projects` | 新建项目、登录平台、拉取对象、列出项目 |
+| [拉取方式与范围](#source) | `scope`、`db probe`、`svn probe` | 查看或修改拉取范围、探查数据库表结构与 SVN 仓库结构 |
 | [安装与配置](#setup) | `install`、`setup`、`config`、`uninstall`、`release verify` | 自安装、安装向导、pilot.json、卸载客户端配置、发布签名校验 |
 | [自检](#doctor) | `doctor` | 逐项自检、导出诊断包 |
 | [沙箱](#sandbox) | `sandbox up / down / reset / status / seed-kb / record / replay / calibrate` | 模拟开发平台、录制与校准 |
@@ -84,29 +85,50 @@ outline: [2, 3]
 | [评测](#eval) | `eval run / judge / prepare / report` | 自动与人工评测 |
 | [更新](#update) | `update` | 校验签名后替换自身 |
 
-## 项目：new / login / pull {#project}
+## 项目：new / login / pull / projects {#project}
 
 ### gpilot new {#new}
 
 ```bash
-gpilot new <name> [--demo] [--url <baseUrl>] [--username <user>] [--systems <codes>] [--env <environment>] [--password-env <VAR>]
+gpilot new <name> [--demo] [--source <kind>] [--url <baseUrl>] [--systems <codes>] [--env <environment>]
+                  [--username <user>] [--password-env <VAR>]
+                  [--db <address>] [--db-dialect <dialect>] [--db-user <user>] [--db-password-env <VAR>] [--db-profile <name|file>]
+                  [--svn-url <url>] [--svn-user <user>] [--svn-password-env <VAR>] [--svn-profile <name|file>]
+                  [--datasources <codes>] [--types <types>] [--include <patterns>] [--exclude <patterns>]
 ```
 
-在 `<安装目录>/projects/<name>/` 下新建项目（`src/`、`tasks/`、`.pilot/project.json` 等）。
+在项目目录（默认 `<安装目录>/projects`，可由 pilot.json 的 `projectsDir` 修改）下新建 `<name>/`（`src/`、`tasks/`、`.pilot/project.json` 等）。VS Code 扩展的“新建项目”表单调用的就是这个命令。三种拉取方式的说明见 [新建项目与拉取方式](/guide/pull-modes)。
+
+**交互式问答**：在终端中只给项目名（没有 `--demo`、没有 `--url`，也没有 `--json`）时，按顺序逐项询问拉取方式、平台地址、账号或数据库 / SVN 信息、子系统、数据源（数据库 / SVN 方式）、对象类型、名称模式、环境；已经用参数给出的项不再问。问题清单见 [新建项目与拉取方式](/guide/pull-modes#wizard)。
 
 | 选项 | 说明 |
 | --- | --- |
-| `<name>` | 项目名，同时是目录名 |
+| `<name>` | 项目名，同时是目录名（字母、数字、下划线、连字符、汉字） |
 | `--demo` | 演示项目：连接本机沙箱的 WMS 样例（账号 `dev01`，环境 `sandbox`），创建后自动登录并全量拉取。沙箱地址依次取 `--url`、正在运行的沙箱、`http://127.0.0.1:18080` |
-| `--url <baseUrl>` | 真实平台的项目地址（非演示项目必填） |
-| `--username <user>` | 平台账号（非演示项目必填） |
+| `--source <kind>` | 拉取方式：`api`（平台接口，默认）、`db`（平台主数据库，只读）、`svn`（SVN 仓库，只读），写入 `provider.kind` |
+| `--url <baseUrl>` | 平台地址（非演示项目必填）。`db` / `svn` 方式下只用于显示与链接 |
 | `--systems <codes>` | 子系统编码，逗号分隔（非演示项目必填），写入 `scope.systems` |
 | `--env <environment>` | `dev`、`test` 或 `sandbox`，默认 `dev`。没有 `prod` |
+| `--username <user>` | 平台账号（`api` 方式必填） |
 | `--password-env <VAR>` | 从环境变量 `VAR` 读取平台密码并写入系统凭据库（不进 project.json） |
+| `--db <address>` | `db` 方式必填：主数据库地址 `主机:端口/库名`，如 `192.168.2.107:3306/basicdata_jssg`；端口可省略；也接受 `mysql://…`、`postgresql://…` 前缀。格式不对时报“数据库地址格式不对：…” |
+| `--db-dialect <dialect>` | `mysql` 或 `postgresql`，默认取地址前缀，再缺省为 `mysql` |
+| `--db-user <user>` | `db` 方式必填：数据库账号（建议只读账号） |
+| `--db-password-env <VAR>` | 从环境变量读取数据库密码，写入系统凭据库（引用名 `gpilot/<项目>/db/<账号>`） |
+| `--db-profile <name\|file>` | 数据库映射：内置名称（默认 `guthon-1.5`）或相对项目目录的 JSON 文件，写入 `provider.dbProfile`。见 [数据库方式拉取](/guide/pull-modes#db) |
+| `--svn-url <url>` | `svn` 方式必填：仓库地址 |
+| `--svn-user <user>` | SVN 账号（匿名访问可省略） |
+| `--svn-password-env <VAR>` | 从环境变量读取 SVN 密码，写入系统凭据库（引用名 `gpilot/<项目>/svn/<账号>`） |
+| `--svn-profile <name\|file>` | SVN 路径映射：内置名称或相对项目目录的 JSON 文件，缺省 `default`（写入 `svn.profile`） |
+| `--datasources <codes>` | 拉取范围：共享数据源编码，逗号分隔，写入 `scope.sharedDatasources` |
+| `--types <types>` | 拉取范围：对象类型，逗号分隔，如 `page,proc,svc`，写入 `scope.types` |
+| `--include <patterns>` | 拉取范围：只拉取 ObjectId 或名称匹配这些模式的对象（`*` 通配），写入 `scope.include` |
+| `--exclude <patterns>` | 拉取范围：不拉取匹配这些模式的对象（优先于 `--include`），写入 `scope.exclude` |
 
+- 缺少必填项时报 `INVALID_INPUT`，`data.missing` 列出缺少的选项（如 `--url`、`--db-user`）。
 - 演示项目的密码会尝试写入系统凭据库；凭据库不可用时提示改用环境变量 `GPILOT_CRED_GPILOT_<项目>_DEV01`（见 [配置文件](./config#credentials)）。
 - 沙箱未运行时，演示项目照样创建，但跳过登录与拉取，并提示先 `gpilot sandbox up`。
-- 真实项目创建后只提示下一步：`gpilot login`，再 `gpilot pull`。
+- 真实项目创建后打印拉取方式（如“拉取方式：平台主数据库（只读：只拉取源码，不写数据库、不写回平台）”）与下一步：`api` 方式先 `gpilot login` 再 `gpilot pull`；`db` / `svn` 方式直接 `gpilot pull`（数据库方式首次使用前先 `gpilot db probe` 检查映射）。
 
 ```bash
 gpilot sandbox up
@@ -116,6 +138,12 @@ gpilot new demo --demo
 ```bash
 export GP_PWD='…'   # 只在当前 shell 中
 gpilot new wms --url http://dev.example.com:8080 --username zhangsan --systems SYS-WMS --env dev --password-env GP_PWD
+```
+
+```bash
+export JSSG_DB_PWD='…'
+gpilot new jssg --source db --url http://192.168.2.107:8080 --db 192.168.2.107:3306/basicdata_jssg \
+  --db-user reader --db-password-env JSSG_DB_PWD --systems SYS-A --datasources DS-A --types page,svc,proc --env test
 ```
 
 ### gpilot login {#login}
@@ -130,6 +158,7 @@ gpilot login [--captcha <code>]
 - 没给 `--captcha` 时，先取验证码图片，保存到运行时目录下的 `captcha.<扩展名>`，再提示输入。
 - 平台版本低于写入门槛（2.0.0 / 202611101305）时登录仍成功，但提示“只开放只读能力”。
 - `--json` 返回 `{ username, expiresAt, version, writable }`（`version` 形如 `<主版本>@<构建号>`）。
+- 数据库方式不登录平台，只检查能否连上数据库（“已连接平台主数据库（账号 …，映射 …）。数据库方式只读，不需要登录平台”）；SVN 方式直接提示不需要登录。
 
 ```bash
 cd ~/GuthonPilot/projects/wms
@@ -142,7 +171,7 @@ gpilot login
 gpilot pull [--full]
 ```
 
-从平台拉取范围内（`scope.systems` 与 `sharedDatasources`）的对象到 `src/`。需要先登录（否则 `NOT_LOGGED_IN`）。
+按项目的拉取方式（接口、主数据库或 SVN）拉取范围内的对象到 `src/`。范围由 `scope` 决定：子系统、数据源，以及对象类型与名称模式（见 [gpilot scope](#scope)）。接口方式需要先登录（否则 `NOT_LOGGED_IN`）；数据库 / SVN 方式的映射未校准时报 `UNSUPPORTED`（`data.reason: PROFILE_UNCALIBRATED`）。
 
 | 选项 | 说明 |
 | --- | --- |
@@ -151,28 +180,103 @@ gpilot pull [--full]
 - 平台有变化、本地未改：直接更新文件与基线。
 - 两边都改：三方合并；合并不了的记为冲突，本地文件保留不动，平台内容存到 `.pilot/staging/conflicts/`，基线不前移。见 [冲突处理](/qa/troubleshooting#conflicts)。
 - 输出 `新增 / 更新 / 未变 / 冲突` 计数；`--json` 返回 `{ mode, added, updated, unchanged, conflicts, removedRemotely, pulledAt }`。
+- 范围外已经在本地的文件保留不动、不再更新，也不计入 `removedRemotely`。
+
+### gpilot projects {#projects}
+
+```bash
+gpilot projects
+```
+
+列出项目目录与其中的全部项目：每行为项目名、拉取方式、子系统。`--json` 返回 `{ home, projectsDir, items: [{ name, root, source, url, environment, permission, scope }] }`；某个项目的配置无法加载时，该项为 `{ name, root, error }`。VS Code 扩展的项目列表就来自这个命令。输出示例：
+
+```text
+$ gpilot projects
+项目目录：~/GuthonPilot/projects
+demo  平台接口（推荐，平台 2.0 及以上；可推送回平台）  SYS-WMS
+```
+
+## 拉取方式与范围：scope / db probe / svn probe {#source}
+
+### gpilot scope {#scope}
+
+```bash
+gpilot scope [--systems <codes>] [--datasources <codes>] [--types <types>] [--include <patterns>] [--exclude <patterns>]
+```
+
+查看或修改当前项目的拉取范围。不带选项时只显示；带选项时写入 `project.json` 的 `scope`，下次 `gpilot pull` 生效（范围外已有的本地文件保留，不再更新）。VS Code 扩展的“拉取范围”表单调用的就是这个命令。
+
+| 选项 | 说明 |
+| --- | --- |
+| `--systems <codes>` | 子系统编码，逗号分隔；不能为空 |
+| `--datasources <codes>` | 共享数据源编码；传空字符串清除 |
+| `--types <types>` | 对象类型：`page`、`svc`、`proc`、`table`、`view`、`script`、`menu`、`param`、`billtype`、`combo`，逗号分隔；`all` 或空字符串表示全部 |
+| `--include <patterns>` | 只拉取 ObjectId 或名称匹配这些模式的对象（`*` 通配，不区分大小写）；传 `""` 清除 |
+| `--exclude <patterns>` | 不拉取匹配这些模式的对象（优先于 include）；传 `""` 清除 |
+
+输出示例：
+
+```text
+$ gpilot scope --types page,proc --include "*入库*"
+拉取方式：平台接口（推荐，平台 2.0 及以上；可推送回平台）
+子系统：SYS-WMS
+数据源：-
+对象类型：页面、过程函数
+只拉取匹配：*入库*
+不拉取匹配：-
+已保存，下次 gpilot pull 按新范围拉取（范围外的已有文件保留在本地，不再更新）
+```
+
+`--json` 返回 `{ source, scope, saved }`。
+
+### gpilot db probe {#db-probe}
+
+```bash
+gpilot db probe [--samples] [--out <dir>]
+```
+
+只读探查项目 `database` 段所配数据库的表结构，生成编写数据库映射所需的报告（不含业务数据）：`db-probe.md`（可读）与 `db-probe.json`。列出每张表 / 视图的列名、类型、注释，疑似存放源码的表标 ★ 并排在前面。VS Code 扩展中“检查数据库映射”按钮调用的就是这个命令。
+
+| 选项 | 说明 |
+| --- | --- |
+| `--samples` | 对疑似存放源码的表额外取前 3 行的短列（截断到 40 字符；跳过名字像密码、密钥的列）。**会包含少量真实数据**，发给别人前请检查 |
+| `--out <dir>` | 报告写到这个目录，默认项目目录 |
+
+项目没有 `database` 段时报 `UNSUPPORTED`（`data.reason: NO_DATABASE`）。`--json` 返回 `{ file, tables, candidates }`。用法见 [数据库方式拉取](/guide/pull-modes#db)。
+
+### gpilot svn probe {#svn-probe}
+
+```bash
+gpilot svn probe [--out <dir>]
+```
+
+用 `svn list -R` 列出 SVN 仓库的文件清单（不检出），按目录汇总文件数、扩展名与示例文件名，写入 `svn-probe.md`，用于编写路径映射。只用于 `svn` 方式的项目（否则 `UNSUPPORTED`，`data.reason: NOT_SVN`）；需要系统中有 `svn` 命令。`--out <dir>` 指定输出目录，默认项目目录。`--json` 返回 `{ file, files, dirs }`。用法见 [SVN 方式拉取](/guide/pull-modes#svn)。
 
 ## 安装与配置：install / setup / config / uninstall / release {#setup}
 
 ### gpilot install {#install}
 
 ```bash
-gpilot install [--dir <dir>] [--no-path] [--no-setup] [--pause] [-- <setup 的参数…>]
+gpilot install [--dir <dir>] [--projects-dir <dir>] [--no-path] [--no-setup] [--no-extensions] [--pause] [-- <setup 的参数…>]
 ```
 
-单文件程序的自安装：把自己复制到安装目录、把安装目录加入用户 PATH、启动 `gpilot setup`。Windows 上双击 `GuthonPilot-Setup.exe`（文件名含 setup、没有参数）就是执行 `install --pause`。
+单文件程序的自安装：把自己复制到安装目录、把安装目录加入用户 PATH、启动 `gpilot setup`，最后询问是否安装 VS Code / Claude 桌面版扩展。Windows 上双击 `GuthonPilot-Setup.exe`（文件名含 setup、没有参数）就是执行 `install --pause`：此时先问“安装到哪个目录？”“项目放在哪个目录？”（回车接受默认值）。
 
 | 选项 | 说明 |
 | --- | --- |
 | `--dir <dir>` | 安装目录，默认 `GPILOT_INSTALL_DIR`，再缺省为 `~/GuthonPilot`（Windows `%USERPROFILE%\GuthonPilot`） |
 | `--no-path` | 不修改 PATH。默认：Windows 写用户环境变量 `Path`；macOS 写 `~/.zprofile`（已有 `~/.bash_profile` 时也写）；Linux 写 `~/.profile` 与已有的 `~/.bashrc`、`~/.zshrc`（受管区块 `# >>> GuthonPilot >>>`，再次安装时整块替换） |
+| `--projects-dir <dir>` | 项目目录，默认 `<安装目录>/projects`；与默认值不同时写入安装目录下 pilot.json 的 `projectsDir` |
 | `--no-setup` | 装完不启动配置向导 |
+| `--no-extensions` | 不询问、不安装 VS Code / Claude 桌面版扩展 |
 | `--pause` | 结束前等待回车（双击打开的窗口不会一闪而过） |
 | `-- <参数…>` | 原样传给 `gpilot setup`，如 `gpilot install -- --yes --demo` |
 
 - 程序已在安装位置时不复制，只补 PATH 与运行向导；覆盖安装前会先停掉旧版本的守护进程。目标文件正被使用时报 `PERMISSION_DENIED`（`data.reason: TARGET_BUSY`），关闭使用 GuthonPilot 的客户端后重试。
 - 不校验签名（程序已经在运行，自我校验没有意义）；需要校验时用一行安装命令，或按 [安装包的校验](/guide/install#verify) 核对 SHA-256。
+- 扩展：只在双击模式（`--pause` 且在终端中）下询问，且只在检测到 VS Code（`code` 命令或默认安装位置）/ Claude 桌面版时才问。从发布目录（`GPILOT_RELEASE_URL`，默认 GitHub Releases）下载 `GuthonPilot.vsix` / `GuthonPilot.mcpb`，按签名清单校验后安装：VS Code 用 `code --install-extension`；`.mcpb` 复制到安装目录后用系统默认程序打开，由 Claude 弹出安装对话框。失败只提示手动安装，不影响已完成的安装。
 - 从源码运行时报 `UNSUPPORTED`（`data.reason: NOT_SINGLE_FILE`）。
+- `--json` 返回 `{ target, copied, dir, projectsDir, path, daemonStopped }`。
 
 ### gpilot setup {#setup-cmd}
 
@@ -182,7 +286,7 @@ gpilot setup [--yes] [--detect] [--clients <ids>] [--demo] [--project <name>]
              [--url <baseUrl>] [--username <user>] [--password-env <VAR>] [--systems <codes>] [--env <environment>]
 ```
 
-安装向导：知识库地址与 Key（可跳过）→ 接入哪些客户端（自动探测并预选）→ 第一个项目（演示或真实平台）→ 把 MCP、入口文件、斜杠命令、技能写进客户端配置。
+安装向导：知识库地址与 Key（可跳过）→ 接入哪些客户端（自动探测并预选）→ 第一个项目（演示或真实平台；真实平台时按 [gpilot new 的问答](#new) 询问拉取方式、地址与范围）→ 把 MCP、入口文件、斜杠命令、技能写进客户端配置。
 
 | 选项 | 说明 |
 | --- | --- |
@@ -226,6 +330,7 @@ gpilot config [key] [value]
 
 ```bash
 gpilot config kb.url https://kb.example.com
+gpilot config projectsDir D:/GuthonProjects   # 修改项目目录（已有项目不会移动）
 ```
 
 ::: warning

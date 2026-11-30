@@ -32,9 +32,18 @@ PATH 只对**新开的**终端 / 命令行窗口生效，关掉当前窗口重�
 
 ### 安装到了哪里？能换目录吗？
 
-安装目录即数据目录，默认 `~/GuthonPilot`（Windows 为 `%USERPROFILE%\GuthonPilot`）：程序、`pilot.json`、`projects/` 都在这里。安装时用 `GPILOT_INSTALL_DIR` 指定位置；运行时用 `GPILOT_HOME` 指定，或者在安装目录（及其子目录）里执行命令——gpilot 会向上查找 `pilot.json`。完整布局见 [目录与文件](/reference/files#home)。
+安装目录即数据目录，默认 `~/GuthonPilot`（Windows 为 `%USERPROFILE%\GuthonPilot`）：程序、`pilot.json`、默认的 `projects/` 都在这里。Windows 双击安装时第一个问题“安装到哪个目录？”就可以改；一行安装命令用 `GPILOT_INSTALL_DIR` 指定位置。运行时用 `GPILOT_HOME` 指定，或者在安装目录（及其子目录）里执行命令——gpilot 会向上查找 `pilot.json`。项目目录可以单独修改，见 [怎么修改安装目录 / 项目目录？](#change-dirs)。完整布局见 [目录与文件](/reference/files#home)。
 
-<small>来源：代码核对 · v0.1.0</small>
+<small>来源：代码核对、D-036、D-037 · v0.2.0</small>
+
+### 怎么修改安装目录 / 项目目录？ {#change-dirs}
+
+- **项目目录**（新项目建在哪里）：在 VS Code 侧边栏“开始”面板中“项目目录：…”后点 **更改**；或执行 `gpilot config projectsDir <路径>`（写入 `pilot.json` 的 `projectsDir`）。双击安装时也会问“项目放在哪个目录？”。已有项目**不会被移动**，需要的话手动把项目文件夹搬过去。
+- **安装目录**：重新运行 `GuthonPilot-Setup.exe`，在“安装到哪个目录？”中输入新路径（或 `gpilot install --dir <路径>`）。VS Code 侧边栏的“安装目录：… 更改”只改扩展到哪里找程序，不搬动程序。换了程序位置后，在每个项目上重新 **接入 AI 客户端**（或 `gpilot setup`），因为客户端配置里写的是程序的绝对路径；Claude 桌面版扩展则在“设置 → 扩展 → GuthonPilot”里改“gpilot 程序”。
+
+详见 [安装 · 修改安装目录与项目目录](/guide/install#change-dirs)。
+
+<small>来源：D-036、D-037、代码核对 · v0.2.0</small>
 
 ### 公司网络访问不了 GitHub，怎么装？
 
@@ -77,11 +86,75 @@ gpilot -w demo sync status
 
 <small>来源：代码核对 · v0.1.0</small>
 
+## 新建项目与拉取方式 {#pull-modes}
+
+### 老版本平台（1.5）怎么拉取源码？ {#old-platform}
+
+1.5 这类老版本平台没有可用的开发接口，新建项目时“源码从哪里拉取”选 **平台主数据库**，填主数据库地址（格式 `主机:端口/库名`，如 `192.168.2.107:3306/basicdata_jssg`）和数据库账号（建议只读账号）。注意：数据库方式第一次使用前要准备“数据库映射”，内置映射目前还没有校准，见下一条和 [数据库方式拉取](/guide/pull-modes#db)。
+
+数据库方式只读：可以让 AI 阅读、解释代码，不能把修改写回平台。
+
+<small>来源：D-036 · v0.2.0</small>
+
+### 拉取时提示“数据库映射还没有按真实数据库校准” {#db-uncalibrated}
+
+完整提示是“数据库映射 guthon-1.5 还没有按真实数据库校准，暂时不能拉取：先运行 gpilot db probe 生成表结构报告，再按报告填写映射”。这不是操作错误：平台把源码存在哪张表、哪一列没有公开文档，内置的 `guthon-1.5` 映射还是空的。
+
+处理办法：
+
+1. 在 VS Code 侧边栏该项目下点 **检查数据库映射**（或在项目目录执行 `gpilot db probe`），项目文件夹里会生成 `db-probe.md`，只包含表结构，不含业务数据；
+2. 把 `db-probe.md` 按 [如何提交问题](./report) 发给维护者，或参照 [映射文件的格式](/guide/pull-modes#db) 自己填写映射、把 `calibrated` 改为 `true`，再在 `project.json` 的 `provider.dbProfile` 中指向它。
+
+SVN 方式的“SVN 映射 default 还没有按真实仓库校准”同理，用 `gpilot svn probe` 生成 `svn-probe.md`，见 [SVN 方式拉取](/guide/pull-modes#svn)。
+
+<small>来源：D-036 · v0.2.0</small>
+
+### 数据库方式会不会改我的数据库？ {#db-readonly}
+
+不会。数据库方式只执行经过只读校验的单条 SELECT（不允许 INSERT、UPDATE、`SELECT … INTO`、加锁读取等），从不写数据库；也不会把任何修改写回平台——推送会被拒绝，提示“数据库与 SVN 方式只读：不能写回平台”。`gpilot db probe` 默认只读取表结构，不读数据行。即便如此，仍然**建议使用只读的数据库账号**。数据库密码只保存在系统凭据库，不写入任何文件。
+
+<small>来源：D-036、D-025 · v0.2.0</small>
+
+### 怎么只拉取部分对象？ {#partial-pull}
+
+设置**拉取范围**：在 VS Code 侧边栏该项目下点 **拉取范围**，可以按子系统、数据源、对象类型（勾选）以及名称模式筛选；命令行用 `gpilot scope`，例如：
+
+```bash
+gpilot scope --types page,proc --include "*入库*" --exclude "*测试*"
+```
+
+模式匹配对象的 ObjectId、平台编码（如 `PG-WMS-INBOUND-LIST`）或名称，`*` 是通配符、不区分大小写，要匹配整个字符串（按编码前缀筛选写 `PG-WMS-*`，按名称中的字筛选写 `*入库*`）；同时命中“只拉取”和“不拉取”时以“不拉取”为准。改了范围后，范围外已经拉到本地的文件保留，只是不再更新。详见 [拉取范围](/guide/pull-modes#scope)。
+
+<small>来源：D-036 · v0.2.0</small>
+
+### SVN 方式提示“找不到 svn 命令”？
+
+SVN 方式调用系统里的 `svn` 命令行工具。Windows 可以安装 TortoiseSVN，安装时在组件中勾选 **command line client tools**；装好后重新打开 VS Code 或终端再试。
+
+<small>来源：D-036 · v0.2.0</small>
+
 ## 客户端 {#clients}
+
+### VS Code 里看不到 GuthonPilot 图标？ {#vscode-icon}
+
+1. 确认扩展已安装：打开扩展视图（`Ctrl+Shift+X`），搜索 GuthonPilot。没有的话按 [从 VSIX 安装](/guide/vscode#install-vsix) 安装 `GuthonPilot.vsix`。
+2. 安装程序装完扩展后，需要**重新打开 VS Code**，图标才会出现在左侧活动栏。
+3. 扩展要求 VS Code 1.85 或更高版本。
+4. 活动栏图标可能被隐藏：在活动栏空白处右键，看 GuthonPilot 是否被取消勾选。
+
+仍然没有时请 [提交问题](./report)，附上 VS Code 版本。扩展尚未在真实 VS Code 中实测（见 [已知限制](./known-issues#extensions)）。
+
+<small>来源：D-037 · v0.2.0</small>
+
+### Claude 桌面版扩展和配置向导写入的 claude-desktop 有什么区别？
+
+两者都让 Claude 桌面版的聊天连上一个 GuthonPilot 项目。扩展（`GuthonPilot.mcpb`）双击安装，可以在 Claude 的“设置 → 扩展 → GuthonPilot”里直接换项目目录；配置向导写入的是 Claude 的用户级配置文件，换项目要重新运行向导。选一种即可，同时使用会出现两个服务。见 [在 Claude 桌面版中使用](/guide/claude-desktop)。
+
+<small>来源：D-033、D-037 · v0.2.0</small>
 
 ### 支持哪些 AI 客户端？
 
-四个：Claude Code（含 Claude 桌面应用中的 Code）、Codex（桌面应用与 CLI）、CodeBuddy、VS Code（Copilot 的 Agent 模式）。`gpilot setup --detect` 查看本机探测结果，`gpilot setup --clients claude-code,codex` 接入。每个客户端写入的文件见 [目录与文件](/reference/files#client-files)。
+VS Code（Copilot 的 Agent 模式）、Claude 桌面版（Code 页签与聊天）、Codex（桌面应用与 CLI）、CodeBuddy。最简单的接入方式是在 VS Code 侧边栏的项目上点 **接入 AI 客户端**；Claude 桌面版的聊天也可以装 [GuthonPilot 扩展](/guide/claude-desktop)。命令行用 `gpilot setup --detect` 查看本机探测结果，`gpilot setup --clients claude-code,codex` 接入。每个客户端写入的文件见 [目录与文件](/reference/files#client-files)。
 
 <small>来源：代码核对 · v0.1.0</small>
 

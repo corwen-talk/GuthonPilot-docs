@@ -1,6 +1,6 @@
 # 连接真实平台
 
-本页说明如何把 GuthonPilot 连到谷神的**开发或测试环境**：新建项目、保存密码、登录（验证码）、拉取对象，以及 `src/` 下的文件怎么组织。
+本页说明如何用**平台接口**方式把 GuthonPilot 连到谷神的**开发或测试环境**：新建项目、保存密码、登录（验证码）、拉取对象，以及 `src/` 下的文件怎么组织。更习惯图形界面的，可以在 [VS Code 侧边栏](/guide/vscode#new-project) 中新建项目；老版本平台（如 1.5）或 SVN 老项目见 [新建项目与拉取方式](/guide/pull-modes)。
 
 ::: danger 只用于开发、测试环境
 项目的 `environment` 只能是 `dev`、`test` 或 `sandbox`。没有生产环境选项（`--env prod` 会报 `INVALID_INPUT: 参数无效：--env prod`）。请确认地址确实是开发或测试环境。
@@ -18,7 +18,7 @@
 gpilot setup
 ```
 
-向导中选择“真实平台（开发或测试环境）”，依次输入项目名、平台地址、账号、密码、子系统编码、环境（dev / test）。
+向导中选择“真实平台（开发或测试环境）”，输入项目名，在“源码从哪里拉取？”中选“平台接口”，再依次输入平台地址、账号、密码、子系统编码、对象类型与名称范围（可直接回车）、环境（dev / test）。也可以执行 `gpilot new <项目名>` 只回答新建项目的问题（见 [新建项目与拉取方式](/guide/pull-modes#wizard)）。
 
 非交互式：
 
@@ -74,11 +74,13 @@ unset DEVPW
 
 拉取和写入的范围 = `scope.systems` 中的子系统 + 这些子系统关联的数据源 + `scope.sharedDatasources` 中显式列出的共享数据源。范围外的对象不会被拉取，也不能写入（`SCOPE_DENIED`）。
 
-需要共享数据源时，直接编辑 `project.json`：
+需要共享数据源时，在 VS Code 侧边栏点该项目的 **拉取范围** 填“数据源编码”，或执行 `gpilot scope --datasources DS-COMMON`，或直接编辑 `project.json`：
 
 ```json
 "scope": { "systems": ["SYS-A"], "sharedDatasources": ["DS-COMMON"] }
 ```
+
+还可以按对象类型和名称只拉取一部分，见 [拉取范围](/guide/pull-modes#scope)。
 
 ## 3. 登录
 

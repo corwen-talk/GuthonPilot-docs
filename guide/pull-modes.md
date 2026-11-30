@@ -1,0 +1,299 @@
+---
+outline: [2, 3]
+---
+
+# 新建项目与拉取方式
+
+一个**项目**对应一个谷神平台环境（开发或测试）的一部分子系统：GuthonPilot 把平台上的页面、服务组件、过程函数等源码拉取到项目文件夹的 `src/` 里，AI 再在这些文件上读懂、修改、校验。
+
+新建项目时要选**源码从哪里拉取**。本页说明三种拉取方式怎么选、新建时会问什么、怎样只拉取一部分对象，以及数据库方式、SVN 方式第一次使用前要做的“映射”准备。
+
+## 三种拉取方式 {#modes}
+
+| 拉取方式 | 适用 | 能不能写回平台 | 需要什么 |
+| --- | --- | --- | --- |
+| **平台接口**（`api`） | 平台 2.0 及以上（推荐） | **能**：经过本地校验、你确认后推送回平台 | 平台账号、密码，登录时输入验证码 |
+| **平台主数据库**（`db`） | 老版本平台，如 1.5（没有可用的开发接口） | **不能**，只读 | 主数据库的地址与账号（建议只读账号）；第一次使用前要准备“数据库映射” |
+| **SVN 仓库**（`svn`） | 平台停用 SVN 之前的老项目 | **不能**，只读 | SVN 仓库地址与账号；电脑上要装 `svn` 命令行工具；第一次使用前要准备“路径映射” |
+
+怎么选：
+
+- 平台是 2.0 及以上版本 → 选 **平台接口**。这是唯一能把修改写回平台的方式。
+- 平台是 1.5 这类老版本 → 选 **平台主数据库**。只用来拉取源码给 AI 阅读、解释、参考。
+- 想参考老项目在 SVN 中的历史源码 → 选 **SVN 仓库**。
+
+::: info 数据库方式与 SVN 方式只读
+这两种方式**不会写数据库，也不会把任何修改写回平台或 SVN**：连接数据库只执行经过只读校验的单条 SELECT，SVN 只做检出与更新。AI 仍然可以在本地 `src/` 里改代码、做本地校验，但推送会被拒绝，提示“数据库与 SVN 方式只读：不能写回平台。修改请在平台中完成，或改用接口方式（平台 2.0 及以上）”。
+:::
+
+## 新建项目 {#new}
+
+三个入口，问的内容相同，任选一个：
+
+### 在 VS Code 侧边栏新建（推荐）
+
+点侧边栏 **GuthonPilot → ＋ 新建项目**，填写表单：项目名称与平台、源码从哪里拉取、拉取范围，点 **创建项目**。每个字段的说明见 [在 VS Code 中使用 · 新建项目](/guide/vscode#new-project)。
+
+### 在安装向导中新建
+
+安装时“第一个项目”选“真实平台（开发或测试环境）”，向导会接着问下面这些问题。
+
+### 在终端里逐项回答 {#wizard}
+
+::: details 命令行方式：gpilot new 的问答
+在终端执行 `gpilot new <项目名>`，只写项目名、不带 `--url` 时，会逐项提问（用方向键选择、回车确认；勾选列表用空格勾选）：
+
+| 顺序 | 问题 | 说明 |
+| --- | --- | --- |
+| 1 | 源码从哪里拉取？ | “平台接口（推荐，平台 2.0 及以上；可推送回平台）”“平台主数据库（老版本平台，如 1.5；只读）”“SVN 仓库（停用 SVN 之前的老项目；只读）” |
+| 2 | 平台地址（如 http://dev.example.com:8080） | 必须以 `http://` 或 `https://` 开头。数据库 / SVN 方式下只用于显示与链接 |
+| 3 | 接口方式：平台账号、平台密码（<账号>） | 密码只存进系统凭据库；可直接回车不填，登录时再输入 |
+|   | 数据库方式：主数据库地址（主机:端口/库名，如 192.168.2.107:3306/basicdata_jssg）、数据库账号（建议使用只读账号）、数据库密码（只保存在系统凭据库，不写入任何文件） | 默认按 MySQL 连接；PostgreSQL 可写成 `postgresql://主机:端口/库名` |
+|   | SVN 方式：SVN 仓库地址、SVN 账号（匿名访问可留空）、SVN 密码（只保存在系统凭据库） | 账号留空时不问密码 |
+| 4 | 子系统编码（多个用逗号分隔） | 必填 |
+| 5 | 数据源编码（逗号分隔，可留空） | 只有数据库 / SVN 方式问。见 [拉取范围](#scope) 中的提醒 |
+| 6 | 拉取哪些类型的对象？（空格勾选，回车确认） | 默认全选 |
+| 7 | 只拉取名称或编码匹配的对象（* 为通配符，逗号分隔；留空表示全部） | 可回车跳过 |
+| 8 | 不拉取名称或编码匹配的对象（* 为通配符，逗号分隔；可留空） | 可回车跳过 |
+| 9 | 环境（不提供生产环境） | `dev` 或 `test` |
+
+创建后会显示项目位置、拉取方式和下一步，例如数据库方式：
+
+```text
+已创建项目 jssg：~/GuthonPilot/projects/jssg
+拉取方式：平台主数据库（只读：只拉取源码，不写数据库、不写回平台）
+已保存到系统凭据库（gpilot/jssg/db/reader）
+下一步：执行 gpilot pull 拉取源码（数据库方式首次使用前，先执行 gpilot db probe 检查映射）
+```
+
+不想逐项回答时，把所有内容写成参数（全部选项见 [CLI 参考 · gpilot new](/reference/cli#new)）：
+
+```bash
+# 数据库方式：密码先放进环境变量，再用 --db-password-env 指定变量名
+gpilot new jssg --source db --url http://192.168.2.107:8080 --db 192.168.2.107:3306/basicdata_jssg \
+  --db-user reader --db-password-env JSSG_DB_PWD --systems SYS-A --datasources DS-A --env test
+```
+
+`gpilot new` 只创建项目；要让 AI 客户端能用，再在 VS Code 侧边栏点 **接入 AI 客户端**，或执行 `gpilot -w <项目> setup --clients <客户端>`。
+:::
+
+新项目建在**项目目录**下（默认 `<安装目录>/projects/<项目名>`）。项目目录可以改，见 [修改安装目录与项目目录](/guide/install#change-dirs)。所有项目可以在 VS Code 侧边栏的项目列表中看到，命令行用 `gpilot projects`。
+
+## 接口方式 {#api}
+
+创建后第一次拉取前要登录（输入密码和验证码）：在 VS Code 中点 **拉取源码**，按提示点 **在终端登录**；命令行执行 `gpilot login`，再 `gpilot pull`。登录、拉取、`src/` 的布局与只读内容，详见 [连接真实平台（接口方式）](/guide/real-platform)。
+
+平台版本低于 2.0.0（或日期版本低于 202611101305）时，接口方式也只开放只读能力。
+
+## 数据库方式拉取 {#db}
+
+### 为什么第一次用要先准备“映射”
+
+平台把页面、服务组件、过程函数等存在主数据库的哪张表、哪一列，各版本都不一样，而且没有公开文档。GuthonPilot 用一份**数据库映射**来描述：每种对象写一条只读的 SELECT 查询。
+
+内置的映射名为 `guthon-1.5`，但**目前还是空的**——还没有人按真实的 1.5 数据库核对过表结构（`calibrated: false`）。所以在映射填好之前，数据库方式拉取会被拒绝，提示：
+
+```text
+数据库映射 guthon-1.5 还没有按真实数据库校准，暂时不能拉取：先运行 gpilot db probe 生成表结构报告，再按报告填写映射（见教程“数据库方式拉取”）
+```
+
+这不是你的操作有误。按下面三步解决。
+
+### 第 1 步：生成表结构报告
+
+- **VS Code**：在项目列表中该项目下点 **检查数据库映射**。完成后会自动打开报告，并提示“已生成表结构报告：N 张表，N 张疑似存放源码。”
+- **命令行**：在项目目录执行 `gpilot db probe`：
+
+  ```text
+  已生成表结构报告 ~/GuthonPilot/projects/jssg/db-probe.md：共 N 张表 / 视图，N 张疑似存放源码。把它发给维护者，或按报告填写数据库映射
+  ```
+
+报告写在项目文件夹里：`db-probe.md`（给人看）和 `db-probe.json`（同样内容的机器可读版本）。它**只读取表结构**——表名、列名、类型、注释，不读任何数据行，不含业务数据。看起来存放源码的表（列名像 script、xml、content、sql、source 等，且是长文本）标有 ★，排在最前面。
+
+::: details 加 --samples：附带几行样例
+`gpilot db probe --samples` 会对标 ★ 的表额外取前 3 行的短列（每个值截断到 40 个字符，跳过名字像密码、密钥的列），方便判断哪一列是编码、哪一列是名称。**这会包含少量真实数据**：发给别人之前请先打开检查。`--out <目录>` 可以把报告写到别的目录。
+:::
+
+### 第 2 步：把报告发给维护者，或自己填写映射
+
+- **最省事**：把 `db-probe.md` 发给 GuthonPilot 维护者（按 [如何提交问题](/qa/report) 提交），说明平台版本。维护者据此补全内置的 `guthon-1.5` 映射，更新 GuthonPilot 后即可直接拉取。
+- **自己填**：熟悉 SQL 的话，按下面的格式写一份映射文件，马上就能用。
+
+### 第 3 步（自己填）：映射文件的格式
+
+映射是一个 JSON 文件：
+
+| 字段 | 说明 |
+| --- | --- |
+| `name` | 映射的名字（任取） |
+| `description` | 说明（可选） |
+| `platformVersion` | 平台版本（可选，只用于显示） |
+| `calibrated` | 是否已按真实数据库核对。**填好并核对后改成 `true`**，否则拉取仍会被拒绝 |
+| `objects` | 每种对象一条：`{ "type": 对象类型, "sql": 只读查询 }` |
+
+`type` 取 `page`（页面）、`svc`（服务组件）、`proc`（过程函数）、`table`（表）、`view`（视图）、`script`（系统脚本）、`menu`（菜单）、`param`（模块参数）、`billtype`（单据类型）、`combo`（下拉组件）。不需要的类型不写即可。
+
+每条查询的结果列用**固定的别名**：
+
+| 列别名 | 必需 | 含义 |
+| --- | --- | --- |
+| `owner` | 是 | 归属：页面、服务组件、系统脚本、菜单、模块参数、单据类型、下拉组件填**子系统编码**；过程函数、表、视图填**数据源编码** |
+| `key` | 是 | 平台主键，例如页面编码、表名；过程函数是“过程编码.函数编码” |
+| `content` | 是 | 源码，与接口方式下载的内容同一格式：页面为模块 XML，过程函数、服务组件为脚本 |
+| `name` | 否 | 显示名称，缺省用 `key` |
+| `version` | 否 | 版本号或最后修改时间。没有时用内容哈希，增量拉取照样可用 |
+| `meta_*` | 否 | 其余元数据，去掉 `meta_` 前缀后保存，如 `meta_procedureId` → `procedureId` |
+
+缺少 `owner`、`key` 或 `content` 的行会被跳过。查询的要求：
+
+- 每条只能是**一条 SELECT**，末尾不要加分号；不能有 `${…}` 拼接、`SELECT … INTO`、加锁读取，也不能出现 `SET`、`UPDATE` 等写入类关键字。不符合时报“只读 SQL 校验未通过：…”并说明原因。
+- MySQL 中 `key` 是保留字，别名要写成 `` `key` ``（PostgreSQL 写 `"key"`）。
+- 每条查询最多取 200000 行；超出时提示“… 类对象的查询结果超过行数上限，请在映射中加条件或用拉取范围缩小”，可以在 SQL 里加 `WHERE` 条件。
+
+下面是一个**完整示例**。注意：**表名、列名都是虚构的**，只用来演示写法；真实的表名请以你的 `db-probe.md` 为准。
+
+```json
+{
+  "name": "jssg-1.5",
+  "description": "示例：按 db-probe.md 填写的 1.5 平台映射（表名、列名为虚构）",
+  "platformVersion": "1.5",
+  "calibrated": true,
+  "objects": [
+    {
+      "type": "page",
+      "sql": "SELECT p.sys_code AS owner, p.page_code AS `key`, p.page_name AS name, p.module_xml AS content, p.update_time AS version FROM demo_page p WHERE p.page_type = 'page'"
+    },
+    {
+      "type": "svc",
+      "sql": "SELECT p.sys_code AS owner, p.page_code AS `key`, p.page_name AS name, p.service_script AS content, p.update_time AS version FROM demo_page p WHERE p.page_type = 'service'"
+    },
+    {
+      "type": "proc",
+      "sql": "SELECT f.ds_code AS owner, CONCAT(f.proc_code, '.', f.fun_code) AS `key`, f.fun_name AS name, f.fun_script AS content, f.update_time AS version, f.proc_code AS meta_procedureId FROM demo_proc_fun f"
+    }
+  ]
+}
+```
+
+### 让项目使用这份映射
+
+1. 把文件保存到**项目文件夹**里，例如 `~/GuthonPilot/projects/jssg/db-mapping.json`。
+2. 告诉项目用它，任选一种：
+   - 新建项目时：VS Code 表单的“映射”一栏填 `db-mapping.json`；命令行用 `gpilot new … --db-profile db-mapping.json`。
+   - 已有项目：用文本编辑器打开项目里的 `.pilot/project.json`，在 `provider` 中加一行 `"dbProfile": "db-mapping.json"`（路径相对项目文件夹）：
+
+     ```json
+     "provider": {
+       "kind": "db",
+       "baseUrl": "http://192.168.2.107:8080",
+       "username": "reader",
+       "credentialRef": "gpilot/jssg/reader",
+       "dbProfile": "db-mapping.json"
+     }
+     ```
+
+3. 确认映射里的 `calibrated` 是 `true`，然后在 VS Code 中点 **拉取源码**（或执行 `gpilot pull`）。
+
+拉取结果不对（例如对象归到了错误的子系统、内容为空）时，改映射里的 SQL 再拉取即可。欢迎把核对好的映射一并发给维护者，让其他人直接受益。
+
+::: tip 数据库方式需要登录吗
+不需要登录平台，也没有验证码。命令行执行 `gpilot login` 只检查能否连上数据库，例如“已连接平台主数据库（账号 reader，映射 1.5）。数据库方式只读，不需要登录平台”。数据库密码保存在系统凭据库，引用名为 `gpilot/<项目>/db/<账号>`。
+:::
+
+## SVN 方式拉取 {#svn}
+
+### 先装好 svn 命令行工具
+
+SVN 方式调用电脑上的 `svn` 命令。没有时会提示：“找不到 svn 命令：SVN 方式需要先安装 Subversion 命令行工具（Windows 可装 TortoiseSVN 并勾选 command line client tools）”。Windows 安装 TortoiseSVN 时，在组件列表里把 **command line client tools** 改为安装。
+
+拉取时，仓库被检出到项目的 `.pilot/svn/` 里（之后增量更新），再按“路径映射”识别出哪些文件是页面、哪些是过程函数。SVN 密码经标准输入交给 `svn`，不会出现在命令行里。
+
+### 和数据库方式一样，要先准备路径映射
+
+仓库的目录结构没有统一规范，内置的路径映射 `default` 也还是空的（`calibrated: false`），拉取会被拒绝，提示“SVN 映射 default 还没有按真实仓库校准，暂时不能导入：先运行 gpilot svn probe 查看仓库目录结构，再按结构填写映射（见教程“SVN 方式拉取”）”。
+
+1. **查看仓库结构**：VS Code 侧边栏目前没有对应按钮，请在项目目录打开终端执行：
+
+   ```bash
+   gpilot svn probe
+   ```
+
+   ```text
+   已生成仓库结构报告 ~/GuthonPilot/projects/old-wms/svn-probe.md：共 N 个文件、N 个目录
+   ```
+
+   它只用 `svn list` 列出文件清单（不检出），按目录汇总文件数、扩展名和最多 3 个示例文件名。`--out <目录>` 可以写到别的位置。
+2. **发给维护者**（[如何提交问题](/qa/report)），或按下面的格式自己写路径映射。
+
+### 路径映射的格式
+
+| 字段 | 说明 |
+| --- | --- |
+| `name` | 映射的名字 |
+| `calibrated` | 填好并核对后改成 `true` |
+| `rules` | 每条规则：`{ "type": 对象类型, "pattern": 路径正则 }` |
+
+`pattern` 匹配**相对仓库根目录、以 `/` 分隔**的文件路径，必须带两个命名分组：`(?<owner>…)`（子系统或数据源编码）和 `(?<key>…)`（平台主键），可选 `(?<name>…)`（显示名称）。一个文件按第一条匹配的规则识别；都不匹配的文件忽略。在 JSON 里反斜杠要写两遍（`\\.`）。
+
+示例（目录结构为虚构）：
+
+```json
+{
+  "name": "old-wms-svn",
+  "calibrated": true,
+  "rules": [
+    { "type": "page", "pattern": "^(?<owner>SYS-[^/]+)/pages/(?<key>PG-[^/.]+)\\.xml$" },
+    { "type": "proc", "pattern": "^(?<owner>DS-[^/]+)/procs/(?<key>[^/]+)\\.gss$" }
+  ]
+}
+```
+
+保存到项目文件夹（例如 `svn-mapping.json`），再在 `.pilot/project.json` 的 `svn` 段中加 `"profile": "svn-mapping.json"`：
+
+```json
+"svn": {
+  "url": "svn://svn.example.com/old-wms/trunk",
+  "username": "zhangsan",
+  "credentialRef": "gpilot/old-wms/svn/zhangsan",
+  "profile": "svn-mapping.json"
+}
+```
+
+然后点 **拉取源码**（或 `gpilot pull`）。SVN 方式不需要登录平台。
+
+## 拉取范围：只拉取一部分对象 {#scope}
+
+范围决定拉取哪些对象，新建项目时设置，之后随时可改：
+
+| 范围 | 说明 |
+| --- | --- |
+| **子系统** | 必填，至少一个，如 `SYS-WMS` |
+| **数据源** | 额外纳入的共享数据源编码 |
+| **对象类型** | 页面、服务组件、过程函数、表、视图、系统脚本、菜单、模块参数、单据类型、下拉组件；默认全部 |
+| **只拉取匹配** | 名称模式，逗号分隔；留空表示全部 |
+| **不拉取匹配** | 名称模式，逗号分隔；可留空 |
+
+名称模式的规则：
+
+- 匹配对象的 **ObjectId**（如 `proc:DS-WMS/PR-WMS-STOCK.stockIn`）、其中的**平台编码**（ObjectId 斜杠后面的部分，如 `PR-WMS-STOCK.stockIn`、`PG-WMS-INBOUND-LIST`）**或对象名称**（如“入库过账”），任一匹配即算匹配；
+- `*` 匹配任意字符，不区分大小写；模式要匹配整个编码或整个名称，所以按前缀筛选写 `PG-WMS-*`，按名称中的字筛选写 `*入库*`；
+- 同时命中“只拉取”和“不拉取”时，**以“不拉取”为准**。
+
+例如“只拉取 `*入库*`，不拉取 `*测试*`”：名称含“入库”的对象都拉取，但其中名称含“测试”的不拉取。
+
+::: warning 数据库 / SVN 方式要填数据源编码
+接口方式下，平台会告诉 GuthonPilot 子系统关联了哪些数据源，过程函数、表、视图会自动纳入。数据库方式和 SVN 方式拿不到这层关系：只有**写在“数据源”里**的数据源，其下的过程函数、表、视图才会被拉取。
+:::
+
+**修改范围：**
+
+- VS Code：项目下点 **拉取范围**，改好后点 **保存范围**，可以接着点 **现在拉取**。
+- 命令行：`gpilot scope` 查看当前范围；带参数修改，例如 `gpilot scope --types page,proc --include "*入库*"`（全部选项见 [CLI 参考 · gpilot scope](/reference/cli#scope)）。
+
+改范围后，**范围外已经拉到本地的文件会保留**，只是之后不再更新；也不会因此被当成“平台上已删除”。新范围在下一次拉取时生效。
+
+## 接下来
+
+- 接口方式的登录、拉取与 `src/` 布局：[连接真实平台（接口方式）](/guide/real-platform)
+- 配置文件中对应的字段：[配置文件 · project.json](/reference/config#project-json)
+- 常见问题：[老版本平台怎么拉取源码？](/qa/#old-platform)

@@ -26,15 +26,18 @@ export default defineConfig({
           text: '入门',
           items: [
             { text: '介绍与核心概念', link: '/guide/introduction' },
-            { text: '安装', link: '/guide/install' },
+            { text: '安装（Windows 双击 / macOS）', link: '/guide/install' },
+            { text: '在 VS Code 中使用', link: '/guide/vscode' },
+            { text: '在 Claude 桌面版中使用', link: '/guide/claude-desktop' },
+            { text: '新建项目与拉取方式', link: '/guide/pull-modes' },
             { text: '五分钟上手（沙箱）', link: '/guide/quick-start' },
-            { text: '接入客户端', link: '/guide/clients' },
-            { text: '连接真实平台', link: '/guide/real-platform' },
+            { text: '接入其他客户端', link: '/guide/clients' },
           ],
         },
         {
           text: '日常开发',
           items: [
+            { text: '连接真实平台（接口方式）', link: '/guide/real-platform' },
             { text: '任务工作流', link: '/guide/workflow' },
             { text: '读懂代码（/guthon-explain）', link: '/guide/explain' },
             { text: '修改与修复（/guthon-dev、/guthon-fix）', link: '/guide/develop' },
