@@ -14,6 +14,10 @@ GuthonPilot 是一个单文件程序 `gpilot`：自带运行时，**不需要安
 | `GuthonPilot-chrome.zip` | Chrome / Edge 网页助手，见 [浏览器网页助手](/guide/chrome) |
 | `gpilot-<平台>.gz`、`manifest.json`、`SHA256SUMS.txt` | 安装脚本与 `gpilot update` 自动下载、校验用，一般不用手动下载 |
 
+::: tip 只想知道某个软件怎么装？
+[首页的“在各个软件里怎么装”](/#install-everywhere) 有一张对照表：VS Code、Claude 桌面版、Claude Code、Codex、CodeBuddy、Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code、Chrome 浏览器，每个一行。
+:::
+
 ## 环境要求
 
 | 项目 | 要求 |
