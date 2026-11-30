@@ -100,6 +100,7 @@ GuthonPilot 有两份配置：安装级的 `pilot.json` 与每个项目的 `.pil
 | `provider` | object | 是 | | 平台连接，见下表 |
 | `scope` | object | 是 | | 项目范围与拉取范围，见下表 |
 | `database` | object | `provider.kind` 为 `db` 时必填 | 无 | 只读数据库连接（`db` 方式下还可带上传用的平台账号 `upload`），见下表 |
+| `uploadEnabled` | boolean | 否 | `true` | 上传开关。`false` 时这个项目禁止生成上传计划与推送，只能拉取与本地修改。用 `gpilot upload on\|off` 或 VS Code 项目卡片切换 |
 | `svn` | object | `provider.kind` 为 `svn` 时必填 | 无 | SVN 仓库，见下表 |
 | `kbProjects` | string[] | 否 | `[]` | 项目的知识库项目；第一个用于写入经验卡 |
 | `permission` | `read-only` \| `local-dev` \| `full` | 否 | `local-dev` | Agent 的权限级别，见 [权限级别与确认](./permissions) |

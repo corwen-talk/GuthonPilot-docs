@@ -694,6 +694,32 @@ gpilot history [--limit <n>]
 | `changes import` | 预览修改包里每个对象会怎样：可导入、已相同、本地没有、版本不同（包基于的平台版本与本地不同）、本地已改。加 `--apply` 才把“可导入”的对象写入本地文件；其余一律不动。**只写本地文件，不写平台** |
 | `history` | 最近写入平台的记录（取自审计日志，最近的在前，默认 50 条）与上次拉取时间 |
 
+## 编辑器与日常工具 {#tools}
+
+这些命令主要给 VS Code 扩展调用，也可以在终端里直接用。除 `pull --ids` 外都只读本地数据或只读数据库。
+
+```bash
+gpilot pull --ids <ObjectId…>            # 只从平台刷新这几个对象
+gpilot ide search <文字> [--types page,proc] [--limit 100]   # 在已拉取的源码里全文搜索
+gpilot ide page <页面标识>                # 页面的结构大纲（行、组件、字段、按钮、脚本）
+gpilot ide page-set <页面标识> --edits '[{"path":[…],"value":…}]'   # 改页面节点的属性（只改本地）
+gpilot ide page-diff <页面标识>           # 页面相对上次拉取的改动，按节点列出
+gpilot ide product <ObjectId>            # 查看产品层（被继承的）源码
+gpilot ide reindex                       # 重建本地索引
+gpilot history                           # 写入记录与拉取记录（JSON 输出里的 pulls）
+gpilot db tables                         # 数据库里的表与视图
+gpilot db describe <表名>                # 一张表的列、类型与注释
+gpilot db history                        # 最近执行过的只读查询
+gpilot svn log <ObjectId>                # SVN 方式：对象对应文件的提交历史
+gpilot upload [on|off]                   # 查看或切换这个项目的上传开关
+```
+
+| 命令 | 说明 |
+| --- | --- |
+| `ide page-set` | 只能改已有的简单属性；`pageId`、`guid`、`id`、`fieldId` 等身份属性与脚本引用不能改。值的类型跟随原值 |
+| `upload off` | 写入 `project.json` 的 `uploadEnabled: false`。之后生成上传计划与推送都返回 `PERMISSION_DENIED`（`data.reason: UPLOAD_DISABLED`）；`upload on` 恢复 |
+| `db history` | 只记语句（先脱敏）、行数与耗时，不记查询结果 |
+
 ## 任务：task {#task}
 
 CLI 只提供查看、完成与回退；新建任务与推进状态由 Agent 用 `guthon_task` 完成。
