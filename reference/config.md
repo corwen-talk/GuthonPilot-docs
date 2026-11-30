@@ -53,7 +53,7 @@ GuthonPilot 有两份配置：安装级的 `pilot.json` 与每个项目的 `.pil
 | `kb.url` | string（URL） | `kb` 存在时必填 | | 知识库地址 |
 | `kb.credentialRef` | string | 否 | `setup` 写入 `gpilot/kb` | 知识库 Key 在凭据库中的引用名 |
 | `kb.projectName` | string | 否 | `谷神平台规范` | 规范项目名：规则从这里取，规则建议写到这里 |
-| `clients` | string[]，取 `claude-code`、`claude-desktop`、`codex`、`codebuddy`、`vscode` | 否 | `[]` | `gpilot setup` 记录接入过的客户端 |
+| `clients` | string[]，取 `claude-code`、`claude-desktop`、`codex`、`codebuddy`、`vscode`、`trae`、`lingma`、`qoder`、`comate`、`qwen` | 否 | `[]` | `gpilot setup` 记录接入过的客户端 |
 | `projectsDir` | string | 否 | `<安装目录>/projects` | 项目目录：`gpilot new` 在这里建项目，`gpilot projects` 与 VS Code 扩展从这里列项目。相对路径按安装目录解析。由双击安装时的“项目放在哪个目录？”、`gpilot install --projects-dir`、`gpilot config projectsDir <路径>` 或 VS Code 侧边栏的“更改”写入；修改后已有项目不会移动 |
 | `log.level` | `trace` \| `debug` \| `info` \| `warn` \| `error` \| `silent` | 否 | `info` | 见下方说明 |
 
@@ -99,7 +99,7 @@ GuthonPilot 有两份配置：安装级的 `pilot.json` 与每个项目的 `.pil
 | `environment` | `dev` \| `test` \| `sandbox` | 是 | | 没有 `prod` |
 | `provider` | object | 是 | | 平台连接，见下表 |
 | `scope` | object | 是 | | 项目范围与拉取范围，见下表 |
-| `database` | object | `provider.kind` 为 `db` 时必填 | 无 | 只读数据库连接，见下表 |
+| `database` | object | `provider.kind` 为 `db` 时必填 | 无 | 只读数据库连接（`db` 方式下还可带上传用的平台账号 `upload`），见下表 |
 | `svn` | object | `provider.kind` 为 `svn` 时必填 | 无 | SVN 仓库，见下表 |
 | `kbProjects` | string[] | 否 | `[]` | 项目的知识库项目；第一个用于写入经验卡 |
 | `permission` | `read-only` \| `local-dev` \| `full` | 否 | `local-dev` | Agent 的权限级别，见 [权限级别与确认](./permissions) |
@@ -109,9 +109,9 @@ GuthonPilot 有两份配置：安装级的 `pilot.json` 与每个项目的 `.pil
 
 | 字段 | 类型 | 必填 | 默认 | 说明 |
 | --- | --- | --- | --- | --- |
-| `kind` | `api` \| `db` \| `svn` | 是 | | 拉取方式：`api` 平台接口（可在确认后写回平台）；`db` 平台主数据库（只读，需要 `database` 段）；`svn` SVN 仓库（默认只读，`svn.write` 开启后可提交；需要 `svn` 段）。见 [新建项目与拉取方式](/guide/pull-modes) |
+| `kind` | `api` \| `db` \| `svn` | 是 | | 拉取方式：`api` 平台接口（可在确认后写回平台）；`db` 平台主数据库（数据库本身只读，需要 `database` 段；配置了 `database.upload` 时，修改经平台的保存接口上传，否则项目只读）；`svn` SVN 仓库（默认只读，`svn.write` 开启后可提交；需要 `svn` 段）。见 [新建项目与拉取方式](/guide/pull-modes) |
 | `baseUrl` | string（URL） | 是 | | 平台的项目地址；沙箱为 `http://127.0.0.1:<端口>`。`db` / `svn` 方式下只用于显示与链接 |
-| `username` | string | 是 | | 平台账号（`db` / `svn` 方式下 `gpilot new` 填数据库或 SVN 账号，不用于登录） |
+| `username` | string | 是 | | 平台账号（`db` / `svn` 方式下 `gpilot new` 填数据库或 SVN 账号，不用于登录；`db` 方式登录平台用的是 `database.upload.username`） |
 | `credentialRef` | string | 是 | `gpilot new` 生成 `gpilot/<项目>/<账号>` | 平台密码在凭据库中的引用名 |
 | `timeoutMs` | 正整数 | 否 | `120000` | 单个请求超时（毫秒） |
 | `pullTimeoutMs` | 正整数 | 否 | `300000` | 批量拉取请求超时（毫秒）。`db` 方式下是每条映射查询的超时，缺省 `120000` |
@@ -121,13 +121,13 @@ GuthonPilot 有两份配置：安装级的 `pilot.json` 与每个项目的 `.pil
 
 | 字段 | 类型 | 必填 | 默认 | 说明 |
 | --- | --- | --- | --- | --- |
-| `systems` | string[]（≥ 1） | 是 | | 子系统编码，如 `SYS-WMS` |
+| `systems` | string[] | 否 | `[]` | 子系统编码，如 `SYS-WMS`。**空数组表示平台上的全部子系统**：`api` 方式为账号可见的全部子系统及其数据源；`db` 方式为主数据库中的全部子系统；`svn` 方式为路径映射匹配到的全部归属（子系统与数据源） |
 | `sharedDatasources` | string[] | 否 | `[]` | 额外纳入的共享数据源编码 |
 | `types` | string[]（≥ 1） | 否 | 全部类型 | 只拉取这些类型：`page`、`svc`、`proc`、`table`、`view`、`script`、`menu`、`param`、`billtype`、`combo` |
 | `include` | string[] | 否 | 无（全部） | ObjectId 或对象名称匹配任一模式才拉取 |
 | `exclude` | string[] | 否 | 无 | 匹配任一模式的对象不拉取，优先于 `include` |
 
-范围外的对象不拉取、不能修改（`SCOPE_DENIED`）。接口方式下过程函数、表、视图按其所属数据源归入范围；数据库 / SVN 方式拿不到子系统与数据源的关联，只拉取 `owner` 在 `systems` 或 `sharedDatasources` 中的对象。
+范围外的对象不拉取、不能修改（`SCOPE_DENIED`）。`systems` 非空时：接口方式下过程函数、表、视图按其所属数据源归入范围；数据库方式用内置映射时，范围内子系统关联的数据源自动纳入（映射没有 `datasources` 查询时不会）；SVN 方式拿不到子系统与数据源的关联，只拉取 `owner` 在 `systems` 或 `sharedDatasources` 中的对象。`systems` 为空时不按归属过滤。
 
 `include` / `exclude` 的模式：`*` 匹配任意字符，不区分大小写，须匹配**整个** ObjectId、整个平台编码（ObjectId 斜杠后面的部分）或整个名称（如 `PG-WMS-*`、`*入库*`）。修改后下次拉取生效；范围外已在本地的文件保留、不再更新。可以用 [`gpilot scope`](./cli#scope) 或 VS Code 扩展的“拉取范围”修改。
 
@@ -145,7 +145,7 @@ GuthonPilot 有两份配置：安装级的 `pilot.json` 与每个项目的 `.pil
 
 ### database（只读数据库） {#database}
 
-两种用途：供 `guthon_verify` 的 `sql` 参数做只读核对；`provider.kind` 为 `db` 时作为拉取源码的平台主数据库（`gpilot new --source db` 自动生成，引用名为 `gpilot/<项目>/db/<账号>`）。
+两种用途：供 `guthon_verify` 的 `sql` 参数做只读核对；`provider.kind` 为 `db` 时作为拉取源码的平台主数据库（`gpilot new --source db` 自动生成，引用名为 `gpilot/<项目>/db/<账号>`）。数据库连接在任何情况下都只执行 SELECT。
 
 | 字段 | 类型 | 必填 | 默认 | 说明 |
 | --- | --- | --- | --- | --- |
@@ -157,6 +157,9 @@ GuthonPilot 有两份配置：安装级的 `pilot.json` 与每个项目的 `.pil
 | `credentialRef` | string | 是 | | 数据库密码的引用名 |
 | `schema` | string | 否 | | |
 | `maxRows` | 正整数，≤ 5000 | 否 | `500` | 每条查询的行数上限 |
+| `upload` | object | 否 | 无（项目只读） | 只用于 `db` 方式：上传修改用的**平台**账号。配置后，修改在人确认后经平台自己的保存接口上传（不写数据库），上传前要 `gpilot login`。见 [上传修改到平台](/guide/pull-modes#db-upload) |
+| `upload.username` | string | `upload` 存在时必填 | | 平台账号 |
+| `upload.credentialRef` | string | `upload` 存在时必填 | `gpilot new --db-upload-user` 生成 `gpilot/<项目>/<账号>` | 平台密码在凭据库中的引用名（密码本身不写进文件） |
 
 查询另有 15 秒的语句超时，并在只读事务中执行。详见 [只读数据库核对](/guide/database)。
 
@@ -193,14 +196,17 @@ GuthonPilot 有两份配置：安装级的 `pilot.json` 与每个项目的 `.pil
     "port": 3306,
     "database": "basicdata_jssg",
     "username": "reader",
-    "credentialRef": "gpilot/jssg/db/reader"
+    "credentialRef": "gpilot/jssg/db/reader",
+    "upload": { "username": "zhangsan", "credentialRef": "gpilot/jssg/zhangsan" }
   },
-  "scope": { "systems": ["SYS-A"], "sharedDatasources": ["DS-A"], "types": ["page", "svc", "proc"] },
+  "scope": { "systems": [], "sharedDatasources": [], "types": ["page", "svc", "proc"] },
   "kbProjects": [],
   "permission": "local-dev",
   "validate": { "saveProbe": false, "allowWarnings": false }
 }
 ```
+
+这个示例里 `scope.systems` 为空（全部子系统），并配置了 `database.upload`（可以上传修改）；去掉 `upload` 一项就是只读项目。数据库方式的上传只在模拟平台上测试过，见 [已知限制](/qa/known-issues#pull-modes)。
 
 ## 凭据引用 {#credentials}
 
@@ -216,9 +222,10 @@ GuthonPilot 有两份配置：安装级的 `pilot.json` 与每个项目的 `.pil
 | `gpilot/kb` | `GPILOT_CRED_GPILOT_KB` | `gpilot setup --kb-key-env …`、`gpilot sandbox seed-kb` |
 | `gpilot/wms/db` | `GPILOT_CRED_GPILOT_WMS_DB` | 自己在 `database.credentialRef` 中起的名字 |
 | `gpilot/jssg/db/reader` | `GPILOT_CRED_GPILOT_JSSG_DB_READER` | `gpilot new jssg --source db --db-user reader …` |
+| `gpilot/jssg/zhangsan` | `GPILOT_CRED_GPILOT_JSSG_ZHANGSAN` | `gpilot new jssg --source db … --db-upload-user zhangsan`（上传用的平台账号） |
 | `gpilot/old-wms/svn/zhangsan` | `GPILOT_CRED_GPILOT_OLD_WMS_SVN_ZHANGSAN` | `gpilot new old-wms --source svn --svn-user zhangsan …` |
 
-写入凭据库的途径：`gpilot new --password-env / --db-password-env / --svn-password-env`、VS Code 扩展的“新建项目”表单、`gpilot setup --password-env / --kb-key-env`、交互式 `gpilot setup`、`gpilot sandbox seed-kb`。凭据库不可用时这些命令会提示改用对应的环境变量。读到的值会登记到脱敏器，之后不会出现在日志、输出与工具返回中。
+写入凭据库的途径：`gpilot new --password-env / --db-password-env / --db-upload-password-env / --svn-password-env`、VS Code 扩展的“新建项目”表单、`gpilot setup --password-env / --kb-key-env`、交互式 `gpilot setup`、`gpilot sandbox seed-kb`。凭据库不可用时这些命令会提示改用对应的环境变量。读到的值会登记到脱敏器，之后不会出现在日志、输出与工具返回中。
 
 ```bash
 # 没有系统凭据库的 Linux 容器中

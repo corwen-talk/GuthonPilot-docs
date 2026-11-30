@@ -89,7 +89,7 @@ Agent 必须把计划原样展示给你：对象清单、操作类型、DDL 与�
    - 不要对同一个计划再推送一次，计划推送过就作废（`TOKEN_EXPIRED`，reason `used`）。
 
 ::: warning 其他客户端没有钩子
-Codex、CodeBuddy、VS Code 不安装 GuthonPilot 的钩子，「完整」权限下的确认完全依赖客户端自己的工具确认。请确认这些客户端没有被设置为自动批准 guthon 的工具调用；拿不准时保持「本地开发」权限，由你在终端推送。
+Codex、CodeBuddy、VS Code 以及 Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code 不安装 GuthonPilot 的钩子，「完整」权限下的确认完全依赖客户端自己的工具确认。请确认这些客户端没有被设置为自动批准 guthon 的工具调用；拿不准时保持「本地开发」权限，由你在终端推送。
 :::
 
 ### 「本地开发」权限（默认）：在终端推送
@@ -137,7 +137,7 @@ gpilot sync push P20261127193046-9e898cb6 --token gpc_… [--ddl-token gpd_…]
 `gpilot sync confirm`、`gpilot sync push`、`gpilot task done`、`gpilot learn approve`、`gpilot learn reject` 只能由人执行。
 
 - **Claude Code**：项目钩子会直接拒绝 Agent 通过终端执行这些命令（见下方输出）。
-- **Codex、CodeBuddy、VS Code**：没有这样的钩子。保护来自客户端自己对终端命令的批准——Agent 想执行这些命令时，客户端会请你批准，**请拒绝**，自己在终端执行。不要把这些客户端设置为自动批准终端命令。
+- **Codex、CodeBuddy、VS Code，以及 Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code**：没有这样的钩子。保护来自客户端自己对终端命令的批准——Agent 想执行这些命令时，客户端会请你批准，**请拒绝**，自己在终端执行。不要把这些客户端设置为自动批准终端命令。
 
 Claude Code 钩子的拒绝输出：
 

@@ -33,7 +33,7 @@ gpilot doctor
 
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
-| 客户端里看不到 guthon 的工具 | 项目级 MCP 服务首次使用需要批准 | Claude Code：按提示批准 “guthon”，或 `/mcp` 启用；CodeBuddy：在“我的MCP”中批准；VS Code：Agent 模式下启动并信任；Codex：重启桌面应用 |
+| 客户端里看不到 guthon 的工具 | 项目级 MCP 服务首次使用需要批准 | Claude Code：按提示批准 “guthon”，或 `/mcp` 启用；CodeBuddy：在“我的MCP”中批准；VS Code：Agent 模式下启动并信任；Codex：重启桌面应用；Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code：见 [国内的编程 Agent](/guide/clients#china) 表中“接入后你要做的一步” |
 | doctor `client:<id>` 为 FAIL “MCP 配置中的 gpilot 路径已失效” | 配置里写的是 gpilot 的绝对路径，程序被移动 / 删除 / 换了安装方式 | 在项目目录执行 `gpilot setup --clients <id>` 重写 |
 | doctor `client:<id>` 为 WARN “配置不是当前版本” | 受管区块由别的 gpilot 版本或别的路径写入 | `gpilot setup --clients <id>`；单文件版更新后可执行 `gpilot update --rewrite-clients` |
 | doctor `client:<id>` 为 WARN “未接入本项目” | 这个项目没有为该客户端安装配置 | `gpilot setup --clients <id>` |
@@ -71,7 +71,7 @@ gpilot doctor
 | doctor `baseline` 为 FAIL；写入报 `BASELINE_MISSING` | `.pilot/baseline/` 缺文件（被误删、磁盘问题） | `gpilot pull --full`。基线不可重建，引擎在修好之前拒绝写平台 |
 | doctor `index` 为 WARN “索引文件缺失，已重建” | `index.db` 被删除；它是可重建数据 | 无需处理，已自动重建。搜索结果异常时也可以删掉 `.pilot/index.db` 让它重建 |
 | 拉取后某些对象没有更新，`gpilot pull` 报冲突数 > 0 | 两边都改了 | 见下节 |
-| 拉取报 `SCOPE_DENIED` 或缺少某些对象 | 对象所属的子系统 / 数据源不在 `scope` 中 | 由人修改 project.json 的 `scope.systems` / `sharedDatasources` 后 `gpilot pull` |
+| 拉取报 `SCOPE_DENIED` 或缺少某些对象 | 对象所属的子系统 / 数据源不在 `scope` 中 | 由人修改 project.json 的 `scope.systems` / `sharedDatasources`（或 `gpilot scope --systems all` 改为全部子系统）后 `gpilot pull` |
 
 ### 拉取后有冲突 {#conflicts}
 

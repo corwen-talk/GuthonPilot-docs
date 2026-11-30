@@ -81,7 +81,7 @@ plan 时自动执行本地校验：有 error 时计划被阻断；有 warning �
 - “无异议”输出空对象而不是显式 allow，不会替用户自动批准任何写操作。
 
 ::: warning 钩子的边界
-- 钩子只写给 **Claude Code**。Codex、CodeBuddy、VS Code 没有这道拦截，相关约束写在入口文件（AGENTS.md、CODEBUDDY.md、copilot-instructions.md）中，靠 Agent 遵守，并依靠客户端自己对终端命令的确认：请不要对 shell 命令开“始终允许”。
+- 钩子只写给 **Claude Code**。Codex、CodeBuddy、VS Code 以及 Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code 没有这道拦截，相关约束写在入口文件（AGENTS.md、CODEBUDDY.md、copilot-instructions.md、`.trae/rules/project_rules.md`、`.lingma/rules/guthonpilot.md`）中，靠 Agent 遵守，并依靠客户端自己对终端命令的确认：请不要对 shell 命令开“始终允许”。
 - 确认令牌本身仍然只能由人产生；但在终端可用的环境中，`gpilot sync push --yes` 对任何能执行命令的进程都有效。
 
 这些都记录在 [已知限制](/qa/known-issues#hook-coverage)。

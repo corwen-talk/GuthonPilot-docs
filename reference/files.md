@@ -180,7 +180,7 @@ tasks/<任务号>/              # 任务号形如 T20261127-01
 
 ## 客户端配置文件 {#client-files}
 
-`gpilot setup --clients …` 写入的文件（都在项目目录内，Codex 与 Claude 桌面版聊天端的 MCP 配置除外）。入口文件与已有配置文件中只写入**受管区块**，`gpilot uninstall` 按 `.pilot/adapters.json` 逐字节还原。
+`gpilot setup --clients …` 写入的文件（都在项目目录内，Codex、通义灵码与 Claude 桌面版聊天端的 MCP 配置除外）。入口文件与已有配置文件中只写入**受管区块**，`gpilot uninstall` 按 `.pilot/adapters.json` 逐字节还原。
 
 | 客户端 | 写入的文件 |
 | --- | --- |
@@ -188,6 +188,11 @@ tasks/<任务号>/              # 任务号形如 T20261127-01
 | Claude 桌面版（聊天） | 用户级 `claude_desktop_config.json` 的 `mcpServers.guthon`（macOS `~/Library/Application Support/Claude/`，Windows `%APPDATA%\Claude\`），命令带 `-w <项目>` |
 | Codex | `AGENTS.md`、用户级 `~/.codex/config.toml` 的 `[mcp_servers.guthon]` |
 | CodeBuddy | `.codebuddy/mcp.json`、`CODEBUDDY.md` |
+| Trae | `.trae/mcp.json`、`.trae/rules/project_rules.md` |
+| 通义灵码 | 用户级 `~/.lingma/lingma_mcp.json` 的 `mcpServers.guthon`（命令带 `-w <项目>`，固定连接一个项目）、`.lingma/rules/guthonpilot.md` |
+| Qoder | `.qoder/settings.json` 的 `mcpServers.guthon`、`AGENTS.md` |
+| 文心快码 Comate | `.comate/mcp.json`（条目带 `"type": "stdio"`）、`AGENTS.md` |
+| Qwen Code | `.qwen/settings.json` 的 `mcpServers.guthon`、`AGENTS.md` |
 | VS Code（Copilot Agent 模式） | `.vscode/mcp.json`、`.github/copilot-instructions.md`、`AGENTS.md`；检测到官方 “Guthon Language Support” 插件时另在 `.vscode/settings.json` 的 `files.associations` 中加入 `"src/**/*.gss": "guthonscript"` |
 
-MCP 配置中的启动命令一律写 gpilot 的**绝对路径**（桌面应用启动 MCP 进程时不一定继承 shell 的 PATH）。移动或删除了 gpilot 之后，`gpilot doctor` 会报“MCP 配置中的 gpilot 路径已失效”，重新执行 `gpilot setup` 即可。详见 [接入客户端](/guide/clients)。
+MCP 配置中的启动命令一律写 gpilot 的**绝对路径**（桌面应用启动 MCP 进程时不一定继承 shell 的 PATH）。移动或删除了 gpilot 之后，`gpilot doctor` 会报“MCP 配置中的 gpilot 路径已失效”，重新执行 `gpilot setup` 即可。详见 [接入客户端](/guide/clients)。Trae、通义灵码、Qoder、Comate、Qwen Code 的配置位置取自公开资料，未在真实软件中核实，见 [国内的编程 Agent](/guide/clients#china)。

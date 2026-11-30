@@ -1,6 +1,6 @@
 # 介绍与核心概念
 
-GuthonPilot 是谷神（Guthon）低码平台的 AI 自动开发套件。它在你的电脑上运行一个本地引擎，让 Claude Code 桌面版、Codex 桌面版、CodeBuddy、VS Code（Copilot Chat Agent 模式）里的 Agent 能从一句话需求出发，完成分析、设计、编码、校验、同步到平台和验证。
+GuthonPilot 是谷神（Guthon）低码平台的 AI 自动开发套件。它在你的电脑上运行一个本地引擎，让 Claude Code 桌面版、Codex 桌面版、VS Code（Copilot Chat Agent 模式），以及 CodeBuddy、Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code 等国内编程 Agent 里的 Agent 能从一句话需求出发，完成分析、设计、编码、校验、同步到平台和验证。
 
 你仍然是决策者：**任何写入平台的动作都必须由你确认**，任务也只能由你标记为完成。
 
@@ -10,9 +10,9 @@ GuthonPilot 是谷神（Guthon）低码平台的 AI 自动开发套件。它在�
 | --- | --- |
 | PC 端模块开发：页面、服务组件、过程函数、表、视图、系统脚本、模块参数、菜单与权限 | 生产环境的任何读写 |
 | 需求 → 设计 → 任务 → 编码 → 校验 → 同步 → 验证 → 沉淀的完整工作流 | 增量发布包生成与上线 |
-| 首批客户端：VS Code、CodeBuddy、Claude Code 桌面版（Claude 桌面应用中的 Code）、Codex 桌面版 | APP（UNI-APP）前端生成 |
-| 拉取方式：平台接口（主，可写回）、平台主数据库（老版本平台，只读）、SVN（老项目，只读），见 [新建项目与拉取方式](/guide/pull-modes) | 替代平台官方设计器与官方 VS Code 插件的语言支持 |
-| Gdsoft_Know 知识库的规范与项目知识 | IDEA、Trae、Qoder 等其他客户端 |
+| 客户端：VS Code、Claude Code 桌面版（Claude 桌面应用中的 Code）、Claude 桌面版聊天、Codex 桌面版，以及国内的 CodeBuddy、Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code（见 [国内的编程 Agent](/guide/clients#china)） | APP（UNI-APP）前端生成 |
+| 拉取方式：平台接口（主，可写回）、平台主数据库（老版本平台；填平台账号后可经平台接口上传修改）、SVN（老项目，默认只读），见 [新建项目与拉取方式](/guide/pull-modes) | 替代平台官方设计器与官方 VS Code 插件的语言支持 |
+| Gdsoft_Know 知识库的规范与项目知识 | IDEA 等其他客户端 |
 
 ::: danger 只连开发、测试与沙箱环境
 项目配置的 `environment` 只允许 `dev`、`test`、`sandbox`，没有 `prod` 选项，写成 `prod` 时配置加载失败。不要把 GuthonPilot 指向生产环境。
@@ -37,7 +37,7 @@ GuthonPilot 是谷神（Guthon）低码平台的 AI 自动开发套件。它在�
 关系可以这样理解：
 
 ```text
-  客户端 (Claude Code / Codex / CodeBuddy / VS Code)
+  客户端 (Claude Code / Codex / VS Code / CodeBuddy、Trae 等国内 Agent)
         │  stdio MCP
         ▼
   gpilot mcp ──IPC──► gpilot 守护进程 ──HTTP──► 谷神开发平台（dev/test）或本机沙箱

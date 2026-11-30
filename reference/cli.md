@@ -65,7 +65,7 @@ outline: [2, 3]
 | `gpilot learn reject <entryId>` | 拒绝经验卡 / 规则建议 |
 
 ::: warning 只有 Claude Code 有这道钩子
-钩子只写入 Claude Code 的 `.claude/settings.json`。Codex、CodeBuddy、VS Code 中这条约束靠入口文件（AGENTS.md 等）里的指示与客户端自己对终端命令的确认，不是强制拦截。见 [已知限制](/qa/known-issues#hook-coverage)。
+钩子只写入 Claude Code 的 `.claude/settings.json`。Codex、CodeBuddy、VS Code 以及 Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code 中这条约束靠入口文件（AGENTS.md 等）里的指示与客户端自己对终端命令的确认，不是强制拦截。见 [已知限制](/qa/known-issues#hook-coverage)。
 :::
 
 ## 命令总览 {#overview}
@@ -95,21 +95,22 @@ outline: [2, 3]
 gpilot new <name> [--demo] [--source <kind>] [--url <baseUrl>] [--systems <codes>] [--env <environment>]
                   [--username <user>] [--password-env <VAR>]
                   [--db <address>] [--db-dialect <dialect>] [--db-user <user>] [--db-password-env <VAR>] [--db-profile <name|file>]
+                  [--db-upload-user <user>] [--db-upload-password-env <VAR>]
                   [--svn-url <url>] [--svn-user <user>] [--svn-password-env <VAR>] [--svn-profile <name|file>] [--svn-write]
                   [--datasources <codes>] [--types <types>] [--include <patterns>] [--exclude <patterns>]
 ```
 
 在项目目录（默认 `<安装目录>/projects`，可由 pilot.json 的 `projectsDir` 修改）下新建 `<name>/`（`src/`、`tasks/`、`.pilot/project.json` 等）。VS Code 扩展的“新建项目”表单调用的就是这个命令。三种拉取方式的说明见 [新建项目与拉取方式](/guide/pull-modes)。
 
-**交互式问答**：在终端中只给项目名（没有 `--demo`、没有 `--url`，也没有 `--json`）时，按顺序逐项询问拉取方式、平台地址、账号或数据库 / SVN 信息、子系统、数据源（数据库 / SVN 方式）、对象类型、名称模式、环境；已经用参数给出的项不再问。问题清单见 [新建项目与拉取方式](/guide/pull-modes#wizard)。
+**交互式问答**：在终端中只给项目名（没有 `--demo`、没有 `--url`，也没有 `--json`）时，按顺序逐项询问拉取方式、平台地址、账号或数据库 / SVN 信息（数据库方式另问上传用的平台账号，直接回车则只读）、子系统（“子系统编码（多个用逗号分隔；直接回车表示全部子系统）”）、数据源（数据库 / SVN 方式）、对象类型、名称模式、环境；已经用参数给出的项不再问。问题清单见 [新建项目与拉取方式](/guide/pull-modes#wizard)。
 
 | 选项 | 说明 |
 | --- | --- |
 | `<name>` | 项目名，同时是目录名（字母、数字、下划线、连字符、汉字） |
 | `--demo` | 演示项目：连接本机沙箱的 WMS 样例（账号 `dev01`，环境 `sandbox`），创建后自动登录并全量拉取。沙箱地址依次取 `--url`、正在运行的沙箱、`http://127.0.0.1:18080` |
-| `--source <kind>` | 拉取方式：`api`（平台接口，默认）、`db`（平台主数据库，只读）、`svn`（SVN 仓库，默认只读），写入 `provider.kind` |
+| `--source <kind>` | 拉取方式：`api`（平台接口，默认）、`db`（平台主数据库；数据库只读，给了 `--db-upload-user` 时修改经平台接口上传，否则项目只读）、`svn`（SVN 仓库，默认只读），写入 `provider.kind` |
 | `--url <baseUrl>` | 平台地址（非演示项目必填）。`db` / `svn` 方式下只用于显示与链接 |
-| `--systems <codes>` | 子系统编码，逗号分隔（非演示项目必填），写入 `scope.systems` |
+| `--systems <codes>` | 子系统编码，逗号分隔，写入 `scope.systems`。可不给：不给表示全部子系统（`scope.systems` 为 `[]`） |
 | `--env <environment>` | `dev`、`test` 或 `sandbox`，默认 `dev`。没有 `prod` |
 | `--username <user>` | 平台账号（`api` 方式必填） |
 | `--password-env <VAR>` | 从环境变量 `VAR` 读取平台密码并写入系统凭据库（不进 project.json） |
@@ -117,6 +118,8 @@ gpilot new <name> [--demo] [--source <kind>] [--url <baseUrl>] [--systems <codes
 | `--db-dialect <dialect>` | `mysql` 或 `postgresql`，默认取地址前缀，再缺省为 `mysql` |
 | `--db-user <user>` | `db` 方式必填：数据库账号（建议只读账号） |
 | `--db-password-env <VAR>` | 从环境变量读取数据库密码，写入系统凭据库（引用名 `gpilot/<项目>/db/<账号>`） |
+| `--db-upload-user <user>` | `db` 方式：上传修改用的**平台账号**，写入 `database.upload`（引用名 `gpilot/<项目>/<账号>`）。不给则项目只读。见 [上传修改到平台](/guide/pull-modes#db-upload) |
+| `--db-upload-password-env <VAR>` | 从环境变量读取上面这个平台账号的密码，写入系统凭据库；不给则 `gpilot login` 时再问 |
 | `--db-profile <name\|file>` | 数据库映射：内置名称（默认 `guthon-1.5`）或相对项目目录的 JSON 文件，写入 `provider.dbProfile`。见 [数据库方式拉取](/guide/pull-modes#db) |
 | `--svn-url <url>` | `svn` 方式必填：仓库地址 |
 | `--svn-user <user>` | SVN 账号（匿名访问可省略） |
@@ -128,10 +131,10 @@ gpilot new <name> [--demo] [--source <kind>] [--url <baseUrl>] [--systems <codes
 | `--include <patterns>` | 拉取范围：只拉取 ObjectId 或名称匹配这些模式的对象（`*` 通配），写入 `scope.include` |
 | `--exclude <patterns>` | 拉取范围：不拉取匹配这些模式的对象（优先于 `--include`），写入 `scope.exclude` |
 
-- 缺少必填项时报 `INVALID_INPUT`，`data.missing` 列出缺少的选项（如 `--url`、`--db-user`）。
+- 缺少必填项时报 `INVALID_INPUT`，`data.missing` 列出缺少的选项（如 `--url`、`--db-user`）。`--systems` 不是必填项。
 - 演示项目的密码会尝试写入系统凭据库；凭据库不可用时提示改用环境变量 `GPILOT_CRED_GPILOT_<项目>_DEV01`（见 [配置文件](./config#credentials)）。
 - 沙箱未运行时，演示项目照样创建，但跳过登录与拉取，并提示先 `gpilot sandbox up`。
-- 真实项目创建后打印拉取方式（如“拉取方式：平台主数据库（只读：只拉取源码，不写数据库、不写回平台）”）与下一步：`api` 方式先 `gpilot login` 再 `gpilot pull`；`db` / `svn` 方式直接 `gpilot pull`（数据库方式首次使用前先 `gpilot db probe` 检查映射）。
+- 真实项目创建后打印拉取方式（如“拉取方式：平台主数据库（源码从数据库读取，数据库本身不写；填了平台账号时，修改经平台接口上传）”）与下一步：`api` 方式先 `gpilot login` 再 `gpilot pull`；`db` / `svn` 方式直接 `gpilot pull`（数据库方式首次使用前先 `gpilot db probe` 检查映射；要上传修改时再 `gpilot login`）。
 
 ```bash
 gpilot sandbox up
@@ -149,19 +152,27 @@ gpilot new jssg --source db --url http://192.168.2.107:8080 --db 192.168.2.107:3
   --db-user reader --db-password-env JSSG_DB_PWD --systems SYS-A --datasources DS-A --types page,svc,proc --env test
 ```
 
+```bash
+# 数据库方式 + 上传用的平台账号；不写 --systems 表示全部子系统
+export JSSG_DB_PWD='…'; export JSSG_PLATFORM_PWD='…'
+gpilot new jssg --source db --url http://192.168.2.107:8080 --db 192.168.2.107:3306/basicdata_jssg \
+  --db-user reader --db-password-env JSSG_DB_PWD \
+  --db-upload-user zhangsan --db-upload-password-env JSSG_PLATFORM_PWD --env test
+```
+
 ### gpilot login {#login}
 
 ```bash
 gpilot login [--captcha <code>]
 ```
 
-登录平台。会话只保存在守护进程内存中（不落盘）。
+登录平台。会话只保存在守护进程内存中（不落盘）。接口方式的项目拉取与上传前都要登录；数据库方式的项目只有配置了上传用的平台账号（`database.upload`）、并且要上传修改时才需要登录，拉取不需要。
 
 - 密码先从凭据库取（环境变量 `GPILOT_CRED_<REF>` 优先，再系统凭据库）；取不到时交互输入。
 - 没给 `--captcha` 时，先取验证码图片，保存到运行时目录下的 `captcha.<扩展名>`，再提示输入。
 - 平台版本低于写入门槛（2.0.0 / 202611101305）时登录仍成功，但提示“只开放只读能力”。
 - `--json` 返回 `{ username, expiresAt, version, writable }`（`version` 形如 `<主版本>@<构建号>`）。
-- 数据库方式不登录平台，只检查能否连上数据库（“已连接平台主数据库（账号 …，映射 …）。数据库方式只读，不需要登录平台”）；SVN 方式直接提示不需要登录。
+- 数据库方式：配置了 `database.upload` 时，用其中的平台账号按上面同样的步骤登录（凭据库里没有密码就问密码，再显示验证码图片的文件路径并问验证码）；没有配置时不登录平台，只检查能否连上数据库（“已连接平台主数据库（账号 …，映射 …）。这个项目没有配置上传用的平台账号，只读，不需要登录平台”）。SVN 方式直接提示不需要登录。
 
 ```bash
 cd ~/GuthonPilot/projects/wms
@@ -174,7 +185,7 @@ gpilot login
 gpilot pull [--full]
 ```
 
-按项目的拉取方式（接口、主数据库或 SVN）拉取范围内的对象到 `src/`。范围由 `scope` 决定：子系统、数据源，以及对象类型与名称模式（见 [gpilot scope](#scope)）。接口方式需要先登录（否则 `NOT_LOGGED_IN`）；数据库 / SVN 方式的映射未校准时报 `UNSUPPORTED`（`data.reason: PROFILE_UNCALIBRATED`）。
+按项目的拉取方式（接口、主数据库或 SVN）拉取范围内的对象到 `src/`。范围由 `scope` 决定：子系统（留空为全部）、数据源，以及对象类型与名称模式（见 [gpilot scope](#scope)）。接口方式需要先登录（否则 `NOT_LOGGED_IN`）；数据库 / SVN 方式拉取不需要登录，映射未校准时报 `UNSUPPORTED`（`data.reason: PROFILE_UNCALIBRATED`）。
 
 | 选项 | 说明 |
 | --- | --- |
@@ -211,7 +222,7 @@ gpilot scope [--systems <codes>] [--datasources <codes>] [--types <types>] [--in
 
 | 选项 | 说明 |
 | --- | --- |
-| `--systems <codes>` | 子系统编码，逗号分隔；不能为空 |
+| `--systems <codes>` | 子系统编码，逗号分隔；`all` 或空字符串（`--systems ""`）表示全部子系统 |
 | `--datasources <codes>` | 共享数据源编码；传空字符串清除 |
 | `--types <types>` | 对象类型：`page`、`svc`、`proc`、`table`、`view`、`script`、`menu`、`param`、`billtype`、`combo`，逗号分隔；`all` 或空字符串表示全部 |
 | `--include <patterns>` | 只拉取 ObjectId 或名称匹配这些模式的对象（`*` 通配，不区分大小写）；传 `""` 清除 |
@@ -228,6 +239,15 @@ $ gpilot scope --types page,proc --include "*入库*"
 只拉取匹配：*入库*
 不拉取匹配：-
 已保存，下次 gpilot pull 按新范围拉取（范围外的已有文件保留在本地，不再更新）
+```
+
+子系统为空（全部）时这一行显示“子系统：全部”：
+
+```text
+$ gpilot scope --systems all
+拉取方式：平台接口（推荐，平台 2.0 及以上；可推送回平台）
+子系统：全部
+…
 ```
 
 `--json` 返回 `{ source, scope, saved }`。
@@ -319,7 +339,7 @@ gpilot setup [--yes] [--detect] [--clients <ids>] [--demo] [--project <name>]
 | --- | --- |
 | `--yes` | 非交互：接受探测到的默认值。不在终端中运行或带 `--json` 时也按非交互处理 |
 | `--detect` | 只探测本机已安装的客户端并打印配置路径，不做任何修改 |
-| `--clients <ids>` | 接入的客户端，逗号分隔：`claude-code`、`claude-desktop`、`codex`、`codebuddy`、`vscode`。不给时预选探测到的客户端 |
+| `--clients <ids>` | 接入的客户端，逗号分隔：`claude-code`、`claude-desktop`、`codex`、`codebuddy`、`vscode`、`trae`、`lingma`、`qoder`、`comate`、`qwen`（后五个是 Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code，见 [国内的编程 Agent](/guide/clients#china)）。不给时预选探测到的客户端 |
 | `--demo` | 第一个项目用沙箱演示项目；沙箱未运行时自动在 18080 端口启动 |
 | `--project <name>` | 项目名，默认 `demo`。该项目已存在时沿用。写入哪个项目按顺序确定：全局 `-w / --workspace` → 当前目录所在的项目 → `--project` |
 | `--kb-url <url>` | 知识库地址，写入 pilot.json 的 `kb.url` |
@@ -328,7 +348,7 @@ gpilot setup [--yes] [--detect] [--clients <ids>] [--demo] [--project <name>]
 | `--url <baseUrl>` | 真实平台地址（与 `--demo` 二选一） |
 | `--username <user>` | 平台账号 |
 | `--password-env <VAR>` | 从环境变量读取平台密码 |
-| `--systems <codes>` | 子系统编码，逗号分隔 |
+| `--systems <codes>` | 子系统编码，逗号分隔；不给表示全部子系统 |
 | `--env <environment>` | `dev` 或 `test`（向导不接受 `sandbox`） |
 
 完成后为每个客户端打印“用 <客户端> 打开 projects/<项目>，输入 /guthon-dev <你的需求> 开始”（Claude 桌面版聊天端改为提示重新打开 Claude、从“+”中选择 guthon 的提示词）。各客户端写入的文件见 [目录与文件](./files#client-files)。
@@ -370,7 +390,7 @@ gpilot config projectsDir D:/GuthonProjects   # 修改项目目录（已有项�
 gpilot uninstall [--client <id>]
 ```
 
-移除 GuthonPilot 写入当前项目（以及 Codex 的用户级配置）的配置项与受管区块，按 `.pilot/adapters.json` 的安装清单逐字节还原，保留用户自己的内容。`--client` 只卸载一个客户端（`claude-code`、`codex`、`codebuddy`、`vscode`）。不删除项目、`src/` 或 `.pilot/`。
+移除 GuthonPilot 写入当前项目（以及 Codex、通义灵码的用户级配置）的配置项与受管区块，按 `.pilot/adapters.json` 的安装清单逐字节还原，保留用户自己的内容。`--client` 只卸载一个客户端（`claude-code`、`claude-desktop`、`codex`、`codebuddy`、`vscode`、`trae`、`lingma`、`qoder`、`comate`、`qwen`）。不删除项目、`src/` 或 `.pilot/`。
 
 - Codex 的用户级 `~/.codex/config.toml` 为所有项目共用：本项目从未写过它，或同一安装下、同一用户主目录的其他项目仍在使用时不动它；最后一个使用它的项目卸载时才移除。
 - 输出的“已移除：…”只列出实际改动的文件。
@@ -669,7 +689,7 @@ gpilot history [--limit <n>]
 | `changes base` | 输出上次拉取时的内容（编辑器做左右对比用） |
 | `changes revert` | 把工作副本还原成上次拉取的内容。非交互或 `--json` 时必须加 `--yes`，否则报 `CONFIRM_REQUIRED` |
 | `changes resolve` | 处理拉取冲突。`--keep local`：保留本地内容，基线前移到平台的新版本；`--keep remote`：用平台内容覆盖本地。没有该对象的冲突时报 `NOT_FOUND` |
-| `changes upload` | 为选中的修改新建一个任务（或用 `--task` 加入已有任务）、登记到 `objects.yaml`、暂存、校验并生成计划。校验有 error 时不生成计划，退出码 1。对象没有本地修改时报 `INVALID_INPUT`；需要已登录 |
+| `changes upload` | 为选中的修改新建一个任务（或用 `--task` 加入已有任务）、登记到 `objects.yaml`、暂存、校验并生成计划。校验有 error 时不生成计划，退出码 1。对象没有本地修改时报 `INVALID_INPUT`；需要已登录（数据库方式的项目要先配置上传用的平台账号并 `gpilot login`，且只能上传已有的页面、服务组件和过程函数） |
 | `changes export` | 把本地修改（全部，或指定的对象）连同它们所基于的平台版本导出成一个修改包（JSON，最多 200 个对象）。包里只有源码文本与版本号，没有密码等凭据。没有本地修改时报 `INVALID_INPUT` |
 | `changes import` | 预览修改包里每个对象会怎样：可导入、已相同、本地没有、版本不同（包基于的平台版本与本地不同）、本地已改。加 `--apply` 才把“可导入”的对象写入本地文件；其余一律不动。**只写本地文件，不写平台** |
 | `history` | 最近写入平台的记录（取自审计日志，最近的在前，默认 50 条）与上次拉取时间 |

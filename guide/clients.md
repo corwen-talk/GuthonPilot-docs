@@ -3,9 +3,10 @@
 “接入”就是把 GuthonPilot 的规则、命令和 MCP 服务（名为 guthon）写进 AI 客户端能读的位置，让客户端里的 AI 能使用 `guthon_*` 工具。
 
 ::: tip 新手请先用图形界面
-- **VS Code 侧边栏**：在项目下点 **接入 AI 客户端**，勾选要用的客户端（VS Code（Copilot Chat）、Claude 桌面版 · Code 页签、Claude 桌面版 · 聊天、Codex 桌面应用、CodeBuddy），确定即可。见 [在 VS Code 中使用](/guide/vscode#project-buttons)。
+- **VS Code 侧边栏**：在项目下点 **接入 AI 客户端**，勾选要用的客户端（VS Code（Copilot Chat）、Claude 桌面版 · Code 页签、Claude 桌面版 · 聊天、Codex 桌面应用、CodeBuddy，以及 Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code），确定即可。见 [在 VS Code 中使用](/guide/vscode#project-buttons)。
 - **Claude 桌面版的聊天**：最简单的是安装 GuthonPilot 扩展，见 [在 Claude 桌面版中使用](/guide/claude-desktop)。
 - 用 [安装程序](/guide/install) 安装时，“接入哪些客户端”这一步也已经完成了。
+- 用 Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code 的读者，直接看 [国内的编程 Agent](#china)。
 
 下面是给想了解细节、或习惯命令行的读者的技术说明：每个客户端写入哪些文件、首次使用怎么启用、怎么验证与卸载。
 :::
@@ -16,7 +17,7 @@
 gpilot setup --clients claude-code,claude-desktop,codex,codebuddy,vscode
 ```
 
-客户端 id：`claude-code`（Claude 桌面版的 Code 页签）、`claude-desktop`（Claude 桌面版的聊天）、`codex`、`codebuddy`、`vscode`。不加 `--clients` 时，交互式向导会自动探测本机安装了哪些客户端并预选。只想看探测结果：
+客户端 id：`claude-code`（Claude 桌面版的 Code 页签）、`claude-desktop`（Claude 桌面版的聊天）、`codex`、`codebuddy`（腾讯 CodeBuddy）、`vscode`，以及国内的编程 Agent：`trae`（字节 Trae）、`lingma`（阿里通义灵码）、`qoder`（阿里 Qoder）、`comate`（百度文心快码 Comate）、`qwen`（Qwen Code）。不加 `--clients` 时，交互式向导会自动探测本机安装了哪些客户端并预选。只想看探测结果：
 
 ```bash
 gpilot setup --detect
@@ -131,7 +132,7 @@ args = ["--require", "…/preflight.cjs", "--import", "file:///…/loader.mjs", 
 **首次使用：** 重启 Codex 桌面应用使配置生效，然后打开项目目录。命令按 `AGENTS.md` 中的约定识别：输入 `/guthon-dev <需求>` 时，Agent 会优先取 guthon 服务的同名 prompt 照做。
 
 ::: warning Codex 没有钩子
-Codex、CodeBuddy、VS Code 都没有 GuthonPilot 的钩子。它们依靠权限级别（「本地开发」下根本没有 push 工具）和客户端自身的确认：
+Codex、CodeBuddy、VS Code，以及 [国内的编程 Agent](#china)（Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code）都没有 GuthonPilot 的钩子。它们依靠权限级别（「本地开发」下根本没有 push 工具）和客户端自身的确认：
 
 - Agent 想在终端执行 `gpilot sync confirm / push`、`gpilot task done`、`gpilot learn approve / reject` 这类只能由人执行的命令时，只有客户端对终端命令的批准能拦住它。**请拒绝**，由你自己在终端执行。
 - 「完整」权限下，`guthon_sync` push 的确认也完全依赖客户端的工具确认。
@@ -164,6 +165,53 @@ $ gpilot -w t2 uninstall --client codex
 ::: warning CodeBuddy 的路径是假设
 项目级 MCP 配置路径 `.codebuddy/mcp.json`、自定义命令目录、安装位置都**未在真实 CodeBuddy 中核实**。如果 CodeBuddy 没有识别到 guthon 服务，请 [提交问题](/qa/report) 并附上 `gpilot doctor` 的输出。
 :::
+
+## 国内的编程 Agent {#china}
+
+除了上面几个，GuthonPilot 还能接入这些国内常用的 AI 编程软件：**CodeBuddy**（腾讯）、**Trae**（字节）、**通义灵码**（阿里）、**Qoder**（阿里）、**文心快码 Comate**（百度）、**Qwen Code**。
+
+### 怎么接入
+
+1. 打开 VS Code 侧边栏的 **GuthonPilot** 面板，找到要用的项目卡片，点 **更多操作 → 接入 AI 客户端**。
+2. 在列表里勾选你用的软件（本机检测到的已经勾好），点确定。
+3. 按右下角显示的提示，到那个软件里完成最后一步（下表最后一列），然后用它打开项目文件夹。
+
+用安装程序安装时在第 3 步勾选过的软件，之后每次新建项目都会自动接入，只需要做下表最后一列的那一步。
+
+::: details 命令行方式
+```bash
+# 在项目目录里执行；只写要接入的那几个
+gpilot setup --yes --clients trae,lingma,qoder,comate,qwen
+```
+
+客户端 id：`trae`、`lingma`、`qoder`、`comate`、`qwen`、`codebuddy`。在项目目录之外执行时加 `-w <项目名>`。
+:::
+
+### 写入了什么、接入后要做什么
+
+| 软件 | MCP 配置写在哪里 | 规则文件 | 接入后你要做的一步 |
+| --- | --- | --- | --- |
+| **Trae** | 项目内 `.trae/mcp.json` | `.trae/rules/project_rules.md` | 在 Trae 的 **设置 > MCP** 中打开“启用项目级 MCP” |
+| **通义灵码** | 用户目录 `~/.lingma/lingma_mcp.json`（固定连接一个项目，换项目要重新接入） | `.lingma/rules/guthonpilot.md` | 重启灵码，在 **个人设置 > MCP** 中确认 guthon 已启用；插件版若没读到该文件，在该界面手动添加同样的命令 |
+| **Qoder** | 项目内 `.qoder/settings.json` 的 `mcpServers` | `AGENTS.md` | 首次打开项目时批准 guthon 服务；Qoder IDE 若未读取，在 **设置 > MCP** 手动添加 |
+| **文心快码 Comate** | 项目内 `.comate/mcp.json`（`type: stdio`） | `AGENTS.md` | 在 Comate 的 MCP 面板点“更新” |
+| **Qwen Code** | 项目内 `.qwen/settings.json` 的 `mcpServers` | `AGENTS.md` | 在项目目录启动 `qwen`，用 `/mcp` 查看 |
+| **CodeBuddy** | 项目内 `.codebuddy/mcp.json` | `CODEBUDDY.md` | 在“我的MCP”中批准启用 guthon（见 [CodeBuddy](#codebuddy)） |
+
+说明：
+
+- “规则文件”里写的是 GuthonPilot 的开发规则与命令约定（受管区块，见 [共同的部分](#共同的部分)）。这些软件没有斜杠命令文件：输入 `/guthon-dev <需求>` 时，Agent 按规则文件里的“命令约定”处理。
+- **通义灵码**没有项目级的 MCP 配置，所以写在用户目录，并固定连接接入时的那个项目。想换项目，在另一个项目上再点一次 **接入 AI 客户端**。
+- 需要“手动添加同样的命令”时，命令就是 `gpilot mcp`，要写 `gpilot` 程序的完整路径；可以打开上表中已经写好的配置文件，把 `guthon` 一项里的 `command` 与 `args` 照抄过去。
+
+::: warning 配置位置来自公开资料，还没有在真实软件中验证
+- 上表的配置位置取自 2026 年 11 月查到的公开文档与社区帖子（其中 **Trae 和通义灵码的路径来自社区资料**），**都没有在真实软件里核实过**。软件没有识别到 guthon 服务时，请按最后一列在软件的 MCP 界面里手动添加，并 [提交问题](/qa/report)，附上 `gpilot doctor` 的输出。
+- **这些软件没有 GuthonPilot 的钩子**。自动拦住 Agent 自行推送的钩子只有 Claude Code 才有。在这些软件里，“写平台必须由人确认”靠两样东西：推送前的确认环节（默认的「本地开发」权限下 Agent 根本没有推送工具，要你自己在终端或 VS Code 里确认上传），以及软件自己弹出的工具调用 / 终端命令批准。**请不要把这些软件设置为自动批准终端命令或 guthon 的工具调用**；Agent 想在终端执行 `gpilot sync confirm / push` 时请拒绝，由你自己执行。
+:::
+
+### 在这些编辑器里装 GuthonPilot 侧边栏
+
+Trae、CodeBuddy IDE、Qoder、灵码 IDE 是在 VS Code 的基础上做的，可以手动装上 GuthonPilot 的 VS Code 扩展（`GuthonPilot.vsix`），得到同样的侧边栏：在那个编辑器的扩展视图里选 **从 VSIX 安装…（Install from VSIX）**，或把文件拖进扩展视图。安装程序不会自动安装到这些编辑器。下载位置与步骤见 [从 VSIX 文件手动安装](/guide/vscode#install-vsix)。这种用法同样还没有实测。
 
 ## VS Code（Copilot Chat Agent 模式） {#vscode}
 

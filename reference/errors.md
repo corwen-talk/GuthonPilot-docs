@@ -259,7 +259,7 @@ CLI（`--json`）与 MCP 工具出错时都返回同一种结构：
 
 - **message**：当前版本尚不支持：{detail}
 - **hint**：当前不支持或尚未配置（见 data / message 中的说明）；改用已支持的方式，或请用户补充配置
-- **何时出现**：`guthon_verify` 带 `sql` 而项目没有配置 `database`；删除对象；从源码运行时执行 `gpilot update`（`data.reason: NOT_SINGLE_FILE`）等。
+- **何时出现**：`guthon_verify` 带 `sql` 而项目没有配置 `database`；删除对象；从源码运行时执行 `gpilot update`（`data.reason: NOT_SINGLE_FILE`）；数据库方式的项目没有配置上传用的平台账号就上传（`data.reason: READ_ONLY_SOURCE`），或上传页面、服务组件、过程函数以外的对象（`data.reason: TYPE_NOT_UPLOADABLE`），见 [上传修改到平台](/guide/pull-modes#db-upload) 等。
 
 ### DAEMON_UNAVAILABLE {#daemon-unavailable}
 

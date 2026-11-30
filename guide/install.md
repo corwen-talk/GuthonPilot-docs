@@ -19,7 +19,7 @@ GuthonPilot 是一个单文件程序 `gpilot`：自带运行时，**不需要安
 | 项目 | 要求 |
 | --- | --- |
 | 操作系统 | Windows 10/11 x64、macOS 13+（Apple 芯片或 Intel）、Ubuntu 22.04+ x64；路径可含中文与空格 |
-| AI 客户端 | 以下至少一个：VS Code（Copilot Chat）、Claude 桌面版（Code 页签或聊天）、Codex 桌面应用、CodeBuddy |
+| AI 客户端 | 以下至少一个：VS Code（Copilot Chat）、Claude 桌面版（Code 页签或聊天）、Codex 桌面应用、CodeBuddy、Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code |
 | 系统凭据库 | Windows 凭据管理器 / macOS 钥匙串 / Linux libsecret；不可用时用环境变量（见 [凭据保存在哪里](#credentials)） |
 
 ## Windows：双击安装 {#windows}
@@ -51,7 +51,7 @@ GuthonPilot 是一个单文件程序 `gpilot`：自带运行时，**不需要安
 | --- | --- | --- |
 | 1 | **安装到哪个目录？** | 默认 `C:\Users\<你的用户名>\GuthonPilot`。直接回车；想装到别处就输入完整路径 |
 | 2 | **项目放在哪个目录？** | 默认是安装目录下的 `projects`。直接回车；也可以填 `D:\GuthonProjects` 这类路径 |
-| 3 | **把插件安装到哪些软件？** | 一个勾选列表：VS Code、Claude Desktop、Claude Code、Codex、CodeBuddy。电脑上已经装了的会自动勾好，没装的标着“（未检测到）”。**上下方向键** 移动、**空格** 勾选或取消、**回车** 确认 |
+| 3 | **把插件安装到哪些软件？** | 一个勾选列表：VS Code、Claude Desktop、Claude Code、Codex、CodeBuddy、Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code。电脑上已经装了的会自动勾好，没装的标着“（未检测到）”。**上下方向键** 移动、**空格** 勾选或取消、**回车** 确认 |
 
 ::: tip 不确定怎么答？三次回车
 三步都直接按 **回车** 就行：装到默认位置，并把插件装进你电脑上已有的软件。安装目录以外的两项以后随时能改。
@@ -63,7 +63,7 @@ GuthonPilot 是一个单文件程序 `gpilot`：自带运行时，**不需要安
 | --- | --- |
 | **VS Code** | 自动安装 GuthonPilot 扩展。完成时显示“已安装 VS Code 扩展：重新打开 VS Code 后，在左侧活动栏点 GuthonPilot 图标” |
 | **Claude Desktop** | 打开 Claude 的安装对话框，你在里面点 **安装** 并选择项目目录 |
-| **Claude Code / Codex / CodeBuddy** | 先记下来。这些软件的配置是跟着项目走的，之后每次新建项目都会自动接入，显示“已接入：…” |
+| **Claude Code / Codex / CodeBuddy / Trae / 通义灵码 / Qoder / 文心快码 Comate / Qwen Code** | 先记下来。这些软件的配置是跟着项目走的，之后每次新建项目都会自动接入，显示“已接入：…”。国内几款软件接入后还要在软件里做一步，见 [国内的编程 Agent](/guide/clients#china)；安装程序不会把 VS Code 扩展装进 Trae 等编辑器，需要时[手动从 VSIX 安装](/guide/vscode#install-vsix) |
 
 扩展文件从发布页下载，安装前会按签名清单核对，确保没有被篡改。没装上时会提示“没能自动安装 … 扩展，可以稍后从发布页下载手动安装”，按 [在 VS Code 中使用](/guide/vscode#install-vsix) 或 [在 Claude 桌面版中使用](/guide/claude-desktop) 手动安装即可，不影响已经完成的安装。
 

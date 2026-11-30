@@ -90,11 +90,24 @@ gpilot -w demo sync status
 
 ### 老版本平台（1.5）怎么拉取源码？ {#old-platform}
 
-1.5 这类老版本平台没有可用的开发接口，新建项目时“源码从哪里拉取”选 **平台主数据库**，填主数据库地址（格式 `主机:端口/库名`，如 `192.168.2.107:3306/basicdata_jssg`）和数据库账号（建议只读账号）。建好后直接点“拉取源码”；子系统关联的数据源会自动纳入。不清楚子系统编码时，点“检查数据库映射”，报告末尾有子系统清单。详见 [数据库方式拉取](/guide/pull-modes#db)。
+1.5 这类老版本平台没有可用的开发接口，新建项目时“源码从哪里拉取”选 **平台主数据库**，填主数据库地址（格式 `主机:端口/库名`，如 `192.168.2.107:3306/basicdata_jssg`）和数据库账号（建议只读账号）。子系统编码可以留空，留空就是全部子系统。建好后直接点“拉取源码”；子系统关联的数据源会自动纳入。只想拉取一部分、又不清楚子系统编码时，点“检查数据库映射”，报告末尾有子系统清单。详见 [数据库方式拉取](/guide/pull-modes#db)。
 
-数据库方式只读：可以让 AI 阅读、解释代码，不能把修改写回平台。
+没有填平台账号时，数据库方式的项目只读：可以让 AI 阅读、解释代码，不能把修改传回平台。想上传修改，见下一条。
 
-<small>来源：D-036 · v0.2.0</small>
+<small>来源：D-036、D-045 · v0.4.0</small>
+
+### 数据库方式能把修改传回平台吗？ {#db-upload}
+
+能，但要先给项目填上**平台账号**（新建项目表单里数据库这一块的“平台账号 / 平台密码”，提示是“用来上传修改；不填则只读”）。上传不是往数据库里写：GuthonPilot 用这个账号登录平台，调用平台自己的保存接口，版本号、修改时间、编译都由平台维护。
+
+- 上传前要登录平台一次（VS Code 提示“需要先登录平台”时点 **在终端登录**，输入密码和验证码）；拉取不需要登录。
+- 只能上传**已有的页面、服务组件和过程函数**；系统脚本、表、视图、单据类型和新建对象请在平台中处理。
+- 上传过的过程函数会保持“签出”在你名下，需要时到平台里手动签入。
+- 这项功能只在模拟平台上测试过，**没有在真实的 1.5 平台上验证**，请先拿一个不重要的过程函数试一次。
+
+步骤与保护措施见 [上传修改到平台](/guide/pull-modes#db-upload)。
+
+<small>来源：D-045 · v0.4.0</small>
 
 ### 数据库方式拉取后提示“有 N 项被跳过” {#db-uncalibrated}
 
@@ -113,13 +126,13 @@ SVN 方式的“SVN 映射 default 还没有按真实仓库校准”同理，用
 
 ### 数据库方式会不会改我的数据库？ {#db-readonly}
 
-不会。数据库方式只执行经过只读校验的单条 SELECT（不允许 INSERT、UPDATE、`SELECT … INTO`、加锁读取等），从不写数据库；也不会把任何修改写回平台——推送会被拒绝，提示“数据库与 SVN 方式只读：不能写回平台”。`gpilot db probe` 默认只读取表结构，不读数据行。即便如此，仍然**建议使用只读的数据库账号**。数据库密码只保存在系统凭据库，不写入任何文件。
+不会。数据库方式只执行经过只读校验的单条 SELECT（不允许 INSERT、UPDATE、`SELECT … INTO`、加锁读取等），从不写数据库。没有填平台账号的项目也不会把任何修改传回平台——上传会被拒绝，提示“这个数据库方式的项目没有配置上传用的平台账号，所以只读……”。填了平台账号后，[上传修改](#db-upload)走的是平台自己的保存接口，数据库由平台去更新，GuthonPilot 的数据库连接仍然只读。`gpilot db probe` 默认只读取表结构，不读数据行。即便如此，仍然**建议使用只读的数据库账号**。数据库密码只保存在系统凭据库，不写入任何文件。
 
-<small>来源：D-036、D-025 · v0.2.0</small>
+<small>来源：D-036、D-025、D-045 · v0.4.0</small>
 
 ### 怎么只拉取部分对象？ {#partial-pull}
 
-设置**拉取范围**：在 VS Code 侧边栏该项目下点 **拉取范围**，可以按子系统、数据源、对象类型（勾选）以及名称模式筛选；命令行用 `gpilot scope`，例如：
+设置**拉取范围**：在 VS Code 侧边栏该项目下点 **拉取范围**，可以按子系统（留空表示全部）、数据源、对象类型（勾选）以及名称模式筛选；命令行用 `gpilot scope`，例如：
 
 ```bash
 gpilot scope --types page,proc --include "*入库*" --exclude "*测试*"
@@ -128,6 +141,12 @@ gpilot scope --types page,proc --include "*入库*" --exclude "*测试*"
 模式匹配对象的 ObjectId、平台编码（如 `PG-WMS-INBOUND-LIST`）或名称，`*` 是通配符、不区分大小写，要匹配整个字符串（按编码前缀筛选写 `PG-WMS-*`，按名称中的字筛选写 `*入库*`）；同时命中“只拉取”和“不拉取”时以“不拉取”为准。改了范围后，范围外已经拉到本地的文件保留，只是不再更新。详见 [拉取范围](/guide/pull-modes#scope)。
 
 <small>来源：D-036 · v0.2.0</small>
+
+### 新建项目时一定要填子系统编码吗？ {#systems-optional}
+
+不用。子系统编码留空表示**全部子系统**：接口方式是你的账号能看到的全部子系统及其数据源，数据库方式是主数据库里的全部子系统，SVN 方式是路径映射能识别出的全部。子系统很多时拉取会慢一些；之后想缩小，在 **拉取范围** 里填上需要的编码即可，想改回全部就把这一栏清空（命令行 `gpilot scope --systems all`）。
+
+<small>来源：D-045 · v0.4.0</small>
 
 ### SVN 方式提示“找不到 svn 命令”？
 
@@ -156,13 +175,13 @@ SVN 方式调用系统里的 `svn` 命令行工具。Windows 可以安装 Tortoi
 
 ### 支持哪些 AI 客户端？
 
-VS Code（Copilot 的 Agent 模式）、Claude 桌面版（Code 页签与聊天）、Codex（桌面应用与 CLI）、CodeBuddy。最简单的接入方式是在 VS Code 侧边栏的项目上点 **接入 AI 客户端**；Claude 桌面版的聊天也可以装 [GuthonPilot 扩展](/guide/claude-desktop)。命令行用 `gpilot setup --detect` 查看本机探测结果，`gpilot setup --clients claude-code,codex` 接入。每个客户端写入的文件见 [目录与文件](/reference/files#client-files)。
+VS Code（Copilot 的 Agent 模式）、Claude 桌面版（Code 页签与聊天）、Codex（桌面应用与 CLI），以及国内的 CodeBuddy（腾讯）、Trae（字节）、通义灵码（阿里）、Qoder（阿里）、文心快码 Comate（百度）、Qwen Code。国内这几款的配置位置取自公开资料，还没有在真实软件中验证，接入后各有一步要在软件里手动完成，见 [国内的编程 Agent](/guide/clients#china)。最简单的接入方式是在 VS Code 侧边栏的项目上点 **接入 AI 客户端**；Claude 桌面版的聊天也可以装 [GuthonPilot 扩展](/guide/claude-desktop)。命令行用 `gpilot setup --detect` 查看本机探测结果，`gpilot setup --clients claude-code,codex` 接入。每个客户端写入的文件见 [目录与文件](/reference/files#client-files)。
 
 <small>来源：代码核对 · v0.1.0</small>
 
 ### Claude Code 里看不到 guthon 的工具？
 
-项目级 MCP 服务（`.mcp.json`）首次使用需要批准：在 Claude Code 中打开项目后按提示批准 “guthon”，或输入 `/mcp` 查看并启用。其他客户端同理（CodeBuddy 在“我的MCP”中批准；VS Code 在 Agent 模式下启动并信任）。仍然没有时执行 `gpilot doctor`，看 `mcp:<客户端>` 一项的握手结果。
+项目级 MCP 服务（`.mcp.json`）首次使用需要批准：在 Claude Code 中打开项目后按提示批准 “guthon”，或输入 `/mcp` 查看并启用。其他客户端同理（CodeBuddy 在“我的MCP”中批准；VS Code 在 Agent 模式下启动并信任；Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code 见 [国内的编程 Agent](/guide/clients#china) 表格的最后一列）。仍然没有时执行 `gpilot doctor`，看 `mcp:<客户端>` 一项的握手结果。
 
 <small>来源：代码核对 · v0.1.0</small>
 

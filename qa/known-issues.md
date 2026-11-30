@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 已知限制与待确认事项
 
-这里如实列出当前版本（0.3.1）的限制、尚未验证的假设与待确认的问题，依据 `docs/progress.md`、`docs/decisions.md`（D-xxx）与规格第 9 章（A-xx 假设、Q-xx 待确认），以及编写本文档时对代码的核对。每条给出状态与临时办法。编写文档时发现并已在 0.1.0 中修复的问题见文末 [已修复](#fixed)。
+这里如实列出当前版本（0.4.0）的限制、尚未验证的假设与待确认的问题，依据 `docs/progress.md`、`docs/decisions.md`（D-xxx）与规格第 9 章（A-xx 假设、Q-xx 待确认），以及编写本文档时对代码的核对。每条给出状态与临时办法。编写文档时发现并已在 0.1.0 中修复的问题见文末 [已修复](#fixed)。
 
 状态说明：**假设**——按推断实现，未在真实环境核实；**待确认**——需要用户或真实环境给出结论；**未实现**；**未实测**；**已知问题**——行为与预期不符。
 
@@ -61,10 +61,14 @@ outline: [2, 3]
 | 内置数据库映射 `guthon-1.5` 未在真实主库上运行过 | **未实测** | 按谷神标准主库的表（`gd_module_page`、`gd_procedure`、`gd_procedure_script`、`gd_system_script`、`gd_tables`、`gd_tables_field`、`gdp_tables_views`、`gd_bill_type`、`gd_system`）编写，表名与列名取自公开资料（GuthonCodeTool 的默认映射），只用假数据库测试过。主库结构不同时，那一类对象被跳过并在拉取结果的“跳过”中说明；页面 JSON 无法转换时只跳过该页面。请把 `db-probe.md` 与跳过原因发给维护者（D-038） |
 | 数据库方式只拉取已签入的对象 | 设计如此 | 内置映射只取 `CHECK_IN_DATE` 非空且没有错误标记的页面与过程函数；签出中未签入的修改、菜单与模块参数不拉取 |
 | 内置 SVN 路径映射 `default` 未校准 | **未校准** | 没有测试仓库，内置规则为空；拉取会被拒绝。临时办法：`gpilot svn probe` 生成 `svn-probe.md`，按 [SVN 方式拉取](/guide/pull-modes#svn) 编写路径映射 |
-| 数据库方式只读；SVN 方式默认只读 | 设计如此 | 数据库方式不写数据库、不能推送（`UNSUPPORTED`，`data.reason: READ_ONLY_SOURCE`）。SVN 方式要提交需显式开启 `svn.write`，见 [把修改提交回 SVN 仓库](/guide/pull-modes#svn-commit) |
+| 数据库方式从不写数据库；没配平台账号时只读。SVN 方式默认只读 | 设计如此 | 数据库连接只执行 SELECT。没有配置 `database.upload`（平台账号）的数据库项目不能上传（`UNSUPPORTED`，`data.reason: READ_ONLY_SOURCE`）；配置后经平台的保存接口上传，见 [上传修改到平台](/guide/pull-modes#db-upload)。SVN 方式要提交需显式开启 `svn.write`，见 [把修改提交回 SVN 仓库](/guide/pull-modes#svn-commit) |
+| 数据库方式上传未在真实 1.5 平台上验证 | **未实测** | 只对内置的模拟平台测试过。1.5 平台的登录步骤，以及设计器的保存接口（`getPageModuleXml`、`savePageModuleXml`、`getFunInfo`、`checkOut`、`saveFunScript`）可能与实现时的假设不同；设计页面（非服务组件）的保存只有单元级测试。第一次使用请先拿一个不重要的过程函数试一次，并到平台上确认结果（D-045） |
+| 数据库方式只能上传已有的页面、服务组件、过程函数 | 已知限制 | 系统脚本、表、视图、单据类型与新建对象不能上传（`UNSUPPORTED`，`data.reason: TYPE_NOT_UPLOADABLE`），请在平台中修改 |
+| 数据库方式上传后过程函数保持签出 | 已知限制 | 保存过程函数前会把它签出到上传账号名下，保存后仍是签出状态（这里用到的平台接口没有对应的签入）。需要时到平台里手动签入；被他人签出的函数拒绝上传 |
+| 子系统留空表示全部子系统 | 设计如此 | `scope.systems` 为空时：接口方式拉取账号可见的全部子系统及其数据源，数据库方式拉取主库中的全部子系统，SVN 方式拉取映射匹配到的全部。子系统多时拉取较慢；用 **拉取范围**（`gpilot scope --systems …`）缩小（D-045） |
 | SVN 提交未在真实仓库上运行过 | **未实测** | 提交、拒绝与结果未知的判定只用模拟的 svn 测试过；错误码表按 Subversion 文档整理。第一次使用请先挑一个不重要的文件试一次（D-042） |
 | SVN 方式不能新建对象 | 已知限制 | 路径映射无法由对象标识反推文件路径。临时办法：先在仓库中建好文件并提交，再拉取 |
-| SVN 方式的数据源归属 | 已知限制 | SVN 方式拿不到子系统与数据源的关联：过程函数、表、视图只有在 `scope.sharedDatasources`（“数据源编码”）中列出其数据源时才会拉取。数据库方式用内置映射时会自动纳入关联的数据源 |
+| SVN 方式的数据源归属 | 已知限制 | SVN 方式拿不到子系统与数据源的关联：填了子系统编码时，过程函数、表、视图只有在 `scope.sharedDatasources`（“数据源编码”）中列出其数据源时才会拉取（子系统留空即全部时不受此限）。数据库方式用内置映射时会自动纳入关联的数据源 |
 | 数据库 / SVN 方式只用假数据库与假 svn 测试过 | 未实测 | 没有对真实的平台主数据库或 SVN 仓库运行过拉取 |
 | Oracle、SQL Server 主数据库 | 未实现 | 数据库方式只支持 MySQL 与 PostgreSQL |
 
@@ -84,9 +88,12 @@ outline: [2, 3]
 | 项目 | 状态 | 说明 / 临时办法 |
 | --- | --- | --- |
 | 守护进程使用启动它的进程的环境变量 | 已知限制 | 守护进程由第一个需要它的 gpilot 进程拉起，之后的命令与 MCP 服务都连到它。`GPILOT_CRED_*` 等环境变量以拉起它的进程为准：若由客户端启动的 MCP 服务先拉起、而客户端没有这些变量，之后终端里设置的变量不起作用。改了环境变量后执行 `gpilot daemon stop`，再从设置好变量的终端运行任一命令 |
-| 桌面应用与 CLI 共用配置（A-07） | 假设，未核实 | Claude 桌面应用中的 Code 是否读 `.mcp.json`、`CLAUDE.md`、`.claude/`；Codex 桌面应用是否读 `~/.codex/config.toml` 与 `AGENTS.md`。四个客户端的人工验收（T0.17）尚未进行 |
+| 桌面应用与 CLI 共用配置（A-07） | 假设，未核实 | Claude 桌面应用中的 Code 是否读 `.mcp.json`、`CLAUDE.md`、`.claude/`；Codex 桌面应用是否读 `~/.codex/config.toml` 与 `AGENTS.md`。各客户端的人工验收（T0.17）尚未进行 |
 | CodeBuddy 的项目级 MCP 配置路径 `.codebuddy/mcp.json` | 假设 | Codex、CodeBuddy 桌面应用的安装路径也是推断（D-012）。不生效时请在 CodeBuddy 中手动添加 MCP 服务 `gpilot mcp`（绝对路径），并反馈 |
 | CodeBuddy 的扩展目录 `~/.codebuddy/extensions`（用于检测官方插件） | 假设 | D-029 |
+| 国内编程 Agent（Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code）的配置位置 | **假设，未实测** | MCP 配置与规则文件的位置取自 2026-11 查到的公开文档与社区帖子（Trae 的 `.trae/mcp.json`、通义灵码的 `~/.lingma/lingma_mcp.json` 来自社区资料），都没有在真实软件中核实；安装位置与命令名（用于自动检测）也是推断。没有识别到 guthon 服务时，在软件的 MCP 设置里手动添加 `gpilot mcp`（绝对路径），并反馈。见 [国内的编程 Agent](/guide/clients#china)（D-045） |
+| 通义灵码同时只连一个项目 | 设计取舍 | 灵码没有项目级 MCP 配置，写在用户目录并固定连接接入时的项目；换项目要在新项目上重新接入 |
+| VS Code 扩展装进 Trae、CodeBuddy IDE、Qoder、灵码 IDE | 未实测 | 这些基于 VS Code 的编辑器可以手动“从 VSIX 安装”同一个 `GuthonPilot.vsix`；安装程序不会自动安装，也没有在这些编辑器中试过 |
 | 自动评测的 `claude -p` / `codex exec` 参数与输出解析 | 未验证 | 见下文评测 |
 
 ### 钩子只覆盖 Claude Code {#hook-coverage}
@@ -94,7 +101,9 @@ outline: [2, 3]
 状态：**已知限制**。
 
 - PreToolUse 钩子（拒绝写 `.pilot/`、拒绝 Agent 执行 `sync confirm / push`、`task done`、`learn approve / reject`）只写入 Claude Code 的 `.claude/settings.json`。它按子命令匹配，不论以 `gpilot`、`pnpm gpilot` 还是 `node …/bin.ts` 调用。
-- Codex、CodeBuddy、VS Code 中这些约束只写在入口文件中，靠 Agent 遵守，并依靠客户端自己对终端命令的确认；在这些客户端里，能执行终端命令的 Agent 技术上可以运行 `gpilot sync push <计划号> --yes`。
+- Codex、CodeBuddy、VS Code 以及 Trae、通义灵码、Qoder、文心快码 Comate、Qwen Code 中这些约束只写在入口文件（规则文件）中，靠 Agent 遵守，并依靠客户端自己对终端命令的确认；在这些客户端里，能执行终端命令的 Agent 技术上可以运行 `gpilot sync push <计划号> --yes`。
+
+在这些客户端里，“写平台由人确认”依靠推送前的确认环节（默认的「本地开发」权限下 Agent 没有推送工具）和客户端自己的工具调用批准。
 
 临时办法：在非 Claude Code 客户端中，对 Agent 发起的终端命令保持逐条确认（不要对 shell 命令开“始终允许”）；需要最强约束时使用 Claude Code。
 
