@@ -74,6 +74,7 @@ outline: [2, 3]
 | --- | --- | --- |
 | [项目](#project) | `new`、`login`、`pull`、`projects` | 新建项目、登录平台、拉取对象、列出项目 |
 | [拉取方式与范围](#source) | `scope`、`db probe`、`svn probe` | 查看或修改拉取范围、探查数据库表结构与 SVN 仓库结构 |
+| [编辑器接口](#ide) | `ide snapshot / relations / export` | 对象清单与 API 目录、调用关系、导出文档 |
 | [安装与配置](#setup) | `install`、`setup`、`config`、`uninstall`、`release verify` | 自安装、安装向导、pilot.json、卸载客户端配置、发布签名校验 |
 | [自检](#doctor) | `doctor` | 逐项自检、导出诊断包 |
 | [沙箱](#sandbox) | `sandbox up / down / reset / status / seed-kb / record / replay / calibrate` | 模拟开发平台、录制与校准 |
@@ -251,6 +252,22 @@ gpilot svn probe [--out <dir>]
 ```
 
 用 `svn list -R` 列出 SVN 仓库的文件清单（不检出），按目录汇总文件数、扩展名与示例文件名，写入 `svn-probe.md`，用于编写路径映射。只用于 `svn` 方式的项目（否则 `UNSUPPORTED`，`data.reason: NOT_SVN`）；需要系统中有 `svn` 命令。`--out <dir>` 指定输出目录，默认项目目录。`--json` 返回 `{ file, files, dirs }`。用法见 [SVN 方式拉取](/guide/pull-modes#svn)。
+
+## 编辑器接口：ide {#ide}
+
+给编辑器扩展用的只读命令：只读本地索引与内置的平台 API 目录，不访问平台，不需要登录。VS Code 扩展的源码树、补全、跳转、调用方、导出都通过它们取数据。
+
+```bash
+gpilot ide snapshot [--no-apis]
+gpilot ide relations <ObjectId>
+gpilot ide export <kind> [--out <file>]
+```
+
+| 命令 | 说明 |
+| --- | --- |
+| `ide snapshot` | 项目的对象清单（标识、类型、名称、归属、文件路径、别名、函数名）与平台 API 目录（全名、写法、说明）。`--no-apis` 不带 API 目录。配合 `--json` 使用 |
+| `ide relations <ObjectId>` | 一个对象被谁使用（`usedBy`）、使用了谁（`uses`），带文件路径与行号。对象不存在时报 `NOT_FOUND` |
+| `ide export <kind>` | 导出文档到 `<项目>/exports/<kind>.md`（`--out` 可改）。`kind`：`index`（源码索引：每个对象及其调用关系）、`ai-context`（索引加源码片段）、`tables`、`views`、`billtypes`、`scripts` |
 
 ## 安装与配置：install / setup / config / uninstall / release {#setup}
 
