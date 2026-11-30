@@ -81,6 +81,7 @@ outline: [2, 3]
 | [运行时](#runtime) | `mcp`、`daemon run / status / stop`、`hook` | MCP 服务、守护进程、客户端钩子 |
 | [工作区](#workspace) | `validate`、`export` | 本地语法检查、平台报错缺口、导出代码地图 |
 | [同步](#sync) | `sync status / plan / confirm / push / rollback / recover` | 计划、确认、推送、回退、恢复 |
+| [本地修改](#changes) | `changes`、`changes diff / base / revert / resolve / upload / export / import`、`history` | 查看、比较、放弃本地修改，处理冲突，生成上传计划，操作记录 |
 | [任务](#task) | `task list / done / rollback` | 查看任务、完成、回退 |
 | [经验](#learn) | `learn review / approve / reject / suggest` | 审阅经验卡与规则建议 |
 | [评测](#eval) | `eval run / judge / prepare / report` | 自动与人工评测 |
@@ -94,7 +95,7 @@ outline: [2, 3]
 gpilot new <name> [--demo] [--source <kind>] [--url <baseUrl>] [--systems <codes>] [--env <environment>]
                   [--username <user>] [--password-env <VAR>]
                   [--db <address>] [--db-dialect <dialect>] [--db-user <user>] [--db-password-env <VAR>] [--db-profile <name|file>]
-                  [--svn-url <url>] [--svn-user <user>] [--svn-password-env <VAR>] [--svn-profile <name|file>]
+                  [--svn-url <url>] [--svn-user <user>] [--svn-password-env <VAR>] [--svn-profile <name|file>] [--svn-write]
                   [--datasources <codes>] [--types <types>] [--include <patterns>] [--exclude <patterns>]
 ```
 
@@ -106,7 +107,7 @@ gpilot new <name> [--demo] [--source <kind>] [--url <baseUrl>] [--systems <codes
 | --- | --- |
 | `<name>` | 项目名，同时是目录名（字母、数字、下划线、连字符、汉字） |
 | `--demo` | 演示项目：连接本机沙箱的 WMS 样例（账号 `dev01`，环境 `sandbox`），创建后自动登录并全量拉取。沙箱地址依次取 `--url`、正在运行的沙箱、`http://127.0.0.1:18080` |
-| `--source <kind>` | 拉取方式：`api`（平台接口，默认）、`db`（平台主数据库，只读）、`svn`（SVN 仓库，只读），写入 `provider.kind` |
+| `--source <kind>` | 拉取方式：`api`（平台接口，默认）、`db`（平台主数据库，只读）、`svn`（SVN 仓库，默认只读），写入 `provider.kind` |
 | `--url <baseUrl>` | 平台地址（非演示项目必填）。`db` / `svn` 方式下只用于显示与链接 |
 | `--systems <codes>` | 子系统编码，逗号分隔（非演示项目必填），写入 `scope.systems` |
 | `--env <environment>` | `dev`、`test` 或 `sandbox`，默认 `dev`。没有 `prod` |
@@ -121,6 +122,7 @@ gpilot new <name> [--demo] [--source <kind>] [--url <baseUrl>] [--systems <codes
 | `--svn-user <user>` | SVN 账号（匿名访问可省略） |
 | `--svn-password-env <VAR>` | 从环境变量读取 SVN 密码，写入系统凭据库（引用名 `gpilot/<项目>/svn/<账号>`） |
 | `--svn-profile <name\|file>` | SVN 路径映射：内置名称或相对项目目录的 JSON 文件，缺省 `default`（写入 `svn.profile`） |
+| `--svn-write` | 允许在确认后把修改提交回 SVN 仓库（写入 `svn.write: true`）。缺省只读 |
 | `--datasources <codes>` | 拉取范围：共享数据源编码，逗号分隔，写入 `scope.sharedDatasources` |
 | `--types <types>` | 拉取范围：对象类型，逗号分隔，如 `page,proc,svc`，写入 `scope.types` |
 | `--include <patterns>` | 拉取范围：只拉取 ObjectId 或名称匹配这些模式的对象（`*` 通配），写入 `scope.include` |
@@ -244,6 +246,14 @@ gpilot db probe [--samples] [--out <dir>]
 | `--out <dir>` | 报告写到这个目录，默认项目目录 |
 
 项目没有 `database` 段时报 `UNSUPPORTED`（`data.reason: NO_DATABASE`）。`--json` 返回 `{ file, tables, candidates }`。用法见 [数据库方式拉取](/guide/pull-modes#db)。
+
+### gpilot db query {#db-query}
+
+```bash
+gpilot db query "<SELECT …>" [--out <文件.csv>]
+```
+
+只读查询项目 `database` 段所配的数据库：只接受单条 SELECT（规则同 [只读数据库核对](/guide/database)），行数受 `database.maxRows` 限制。终端里显示前 20 行；`--out` 把全部结果存成 CSV（带 UTF-8 BOM，Excel 可直接打开）。项目没有配置数据库时报 `UNSUPPORTED`（`data.reason: NO_DATABASE`）。
 
 ### gpilot svn probe {#svn-probe}
 
@@ -635,6 +645,34 @@ gpilot sync recover [--task <taskId>]
 ```
 
 列出未完成的推送与结果不确定（UNKNOWN）的写入，通过回读判定每一项是否已生效。不会重发任何写请求。
+
+## 本地修改：changes / history {#changes}
+
+人在终端或编辑器里直接处理本地修改。上传仍走固定流程：`changes upload` 只做到“计划”，写入平台要用 [`gpilot sync push`](#sync-push) 确认。
+
+```bash
+gpilot changes
+gpilot changes diff <ObjectId>
+gpilot changes base <ObjectId>
+gpilot changes revert <ObjectId…> [--yes]
+gpilot changes resolve <ObjectId> --keep <local|remote>
+gpilot changes upload <ObjectId…> [--title <标题>] [--task <taskId>]
+gpilot changes export [ObjectId…] --out <文件>
+gpilot changes import <文件> [--apply]
+gpilot history [--limit <n>]
+```
+
+| 命令 | 说明 |
+| --- | --- |
+| `changes` | 列出本地修改（`M` 已修改、`D` 已删除本地文件）、拉取冲突（`!`）与未完成的推送（`?`），以及上次拉取时间 |
+| `changes diff` | 一个对象相对上次拉取内容的差异 |
+| `changes base` | 输出上次拉取时的内容（编辑器做左右对比用） |
+| `changes revert` | 把工作副本还原成上次拉取的内容。非交互或 `--json` 时必须加 `--yes`，否则报 `CONFIRM_REQUIRED` |
+| `changes resolve` | 处理拉取冲突。`--keep local`：保留本地内容，基线前移到平台的新版本；`--keep remote`：用平台内容覆盖本地。没有该对象的冲突时报 `NOT_FOUND` |
+| `changes upload` | 为选中的修改新建一个任务（或用 `--task` 加入已有任务）、登记到 `objects.yaml`、暂存、校验并生成计划。校验有 error 时不生成计划，退出码 1。对象没有本地修改时报 `INVALID_INPUT`；需要已登录 |
+| `changes export` | 把本地修改（全部，或指定的对象）连同它们所基于的平台版本导出成一个修改包（JSON，最多 200 个对象）。包里只有源码文本与版本号，没有密码等凭据。没有本地修改时报 `INVALID_INPUT` |
+| `changes import` | 预览修改包里每个对象会怎样：可导入、已相同、本地没有、版本不同（包基于的平台版本与本地不同）、本地已改。加 `--apply` 才把“可导入”的对象写入本地文件；其余一律不动。**只写本地文件，不写平台** |
+| `history` | 最近写入平台的记录（取自审计日志，最近的在前，默认 50 条）与上次拉取时间 |
 
 ## 任务：task {#task}
 

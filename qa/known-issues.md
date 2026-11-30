@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 已知限制与待确认事项
 
-这里如实列出当前版本（0.2.0）的限制、尚未验证的假设与待确认的问题，依据 `docs/progress.md`、`docs/decisions.md`（D-xxx）与规格第 9 章（A-xx 假设、Q-xx 待确认），以及编写本文档时对代码的核对。每条给出状态与临时办法。编写文档时发现并已在 0.1.0 中修复的问题见文末 [已修复](#fixed)。
+这里如实列出当前版本（0.3.0）的限制、尚未验证的假设与待确认的问题，依据 `docs/progress.md`、`docs/decisions.md`（D-xxx）与规格第 9 章（A-xx 假设、Q-xx 待确认），以及编写本文档时对代码的核对。每条给出状态与临时办法。编写文档时发现并已在 0.1.0 中修复的问题见文末 [已修复](#fixed)。
 
 状态说明：**假设**——按推断实现，未在真实环境核实；**待确认**——需要用户或真实环境给出结论；**未实现**；**未实测**；**已知问题**——行为与预期不符。
 
@@ -61,18 +61,22 @@ outline: [2, 3]
 | 内置数据库映射 `guthon-1.5` 未在真实主库上运行过 | **未实测** | 按谷神标准主库的表（`gd_module_page`、`gd_procedure`、`gd_procedure_script`、`gd_system_script`、`gd_tables`、`gd_tables_field`、`gdp_tables_views`、`gd_bill_type`、`gd_system`）编写，表名与列名取自公开资料（GuthonCodeTool 的默认映射），只用假数据库测试过。主库结构不同时，那一类对象被跳过并在拉取结果的“跳过”中说明；页面 JSON 无法转换时只跳过该页面。请把 `db-probe.md` 与跳过原因发给维护者（D-038） |
 | 数据库方式只拉取已签入的对象 | 设计如此 | 内置映射只取 `CHECK_IN_DATE` 非空且没有错误标记的页面与过程函数；签出中未签入的修改、菜单与模块参数不拉取 |
 | 内置 SVN 路径映射 `default` 未校准 | **未校准** | 没有测试仓库，内置规则为空；拉取会被拒绝。临时办法：`gpilot svn probe` 生成 `svn-probe.md`，按 [SVN 方式拉取](/guide/pull-modes#svn) 编写路径映射 |
-| 数据库 / SVN 方式只读 | 设计如此 | 只拉取源码作为参考：不写数据库、不写 SVN、不能推送回平台（`UNSUPPORTED`，`data.reason: READ_ONLY_SOURCE`）。修改请在平台中完成，或在 2.0 及以上平台改用接口方式 |
+| 数据库方式只读；SVN 方式默认只读 | 设计如此 | 数据库方式不写数据库、不能推送（`UNSUPPORTED`，`data.reason: READ_ONLY_SOURCE`）。SVN 方式要提交需显式开启 `svn.write`，见 [把修改提交回 SVN 仓库](/guide/pull-modes#svn-commit) |
+| SVN 提交未在真实仓库上运行过 | **未实测** | 提交、拒绝与结果未知的判定只用模拟的 svn 测试过；错误码表按 Subversion 文档整理。第一次使用请先挑一个不重要的文件试一次（D-042） |
+| SVN 方式不能新建对象 | 已知限制 | 路径映射无法由对象标识反推文件路径。临时办法：先在仓库中建好文件并提交，再拉取 |
 | SVN 方式的数据源归属 | 已知限制 | SVN 方式拿不到子系统与数据源的关联：过程函数、表、视图只有在 `scope.sharedDatasources`（“数据源编码”）中列出其数据源时才会拉取。数据库方式用内置映射时会自动纳入关联的数据源 |
 | 数据库 / SVN 方式只用假数据库与假 svn 测试过 | 未实测 | 没有对真实的平台主数据库或 SVN 仓库运行过拉取 |
 | Oracle、SQL Server 主数据库 | 未实现 | 数据库方式只支持 MySQL 与 PostgreSQL |
 
-## 客户端扩展（VS Code / Claude 桌面版） {#extensions}
+## 客户端扩展（VS Code / Claude 桌面版 / Chrome） {#extensions}
 
 | 项目 | 状态 | 说明 / 临时办法 |
 | --- | --- | --- |
 | VS Code 扩展（`GuthonPilot.vsix`） | **未实测** | 侧边栏、表单与对 `gpilot` 的调用只用模拟的 VS Code 环境与假 `gpilot` 测试过，没有在真实 VS Code 中运行（D-037）。遇到问题时可改用对应的 `gpilot` 命令（见各页“命令行方式”），并 [提交问题](./report) |
 | Claude 桌面版扩展（`GuthonPilot.mcpb`） | **未实测** | 没有在真实 Claude 桌面版中安装过，扩展清单也未经官方 mcpb 工具校验（D-037）。临时办法：改用配置向导写入的 `claude-desktop` 客户端，见 [在 Claude 桌面版中使用](/guide/claude-desktop#alternative) |
 | 安装程序自动安装扩展 | 未实测 | Windows 双击安装时检测 VS Code（`code` 命令或默认安装位置）与 Claude 桌面版后询问；下载按签名清单校验。失败只提示手动安装，不影响主程序的安装 |
+| Chrome 网页助手（`GuthonPilot-chrome.zip`） | **未实测** | 在 Chromium 中做过加载与界面测试，未在真实平台网页上试用；从网址识别编码是启发式的，识别不出时用选中文字的方式（D-043）。需要手动“加载已解压的扩展程序” |
+| 修改包只能导入基于相同平台版本的修改 | 设计如此 | 版本不同时不自动合并：双方先拉取最新源码，再重新导出（D-041） |
 | macOS 一行安装不安装扩展 | 已知限制 | `install.sh` 不询问安装目录、项目目录与扩展；请手动安装扩展，项目目录用 `gpilot config projectsDir` 修改 |
 
 ## 客户端 {#clients}

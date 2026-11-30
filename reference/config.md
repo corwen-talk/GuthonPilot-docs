@@ -109,7 +109,7 @@ GuthonPilot 有两份配置：安装级的 `pilot.json` 与每个项目的 `.pil
 
 | 字段 | 类型 | 必填 | 默认 | 说明 |
 | --- | --- | --- | --- | --- |
-| `kind` | `api` \| `db` \| `svn` | 是 | | 拉取方式：`api` 平台接口（可在确认后写回平台）；`db` 平台主数据库（只读，需要 `database` 段）；`svn` SVN 仓库（只读，需要 `svn` 段）。见 [新建项目与拉取方式](/guide/pull-modes) |
+| `kind` | `api` \| `db` \| `svn` | 是 | | 拉取方式：`api` 平台接口（可在确认后写回平台）；`db` 平台主数据库（只读，需要 `database` 段）；`svn` SVN 仓库（默认只读，`svn.write` 开启后可提交；需要 `svn` 段）。见 [新建项目与拉取方式](/guide/pull-modes) |
 | `baseUrl` | string（URL） | 是 | | 平台的项目地址；沙箱为 `http://127.0.0.1:<端口>`。`db` / `svn` 方式下只用于显示与链接 |
 | `username` | string | 是 | | 平台账号（`db` / `svn` 方式下 `gpilot new` 填数据库或 SVN 账号，不用于登录） |
 | `credentialRef` | string | 是 | `gpilot new` 生成 `gpilot/<项目>/<账号>` | 平台密码在凭据库中的引用名 |
@@ -162,7 +162,7 @@ GuthonPilot 有两份配置：安装级的 `pilot.json` 与每个项目的 `.pil
 
 ### svn（SVN 拉取方式） {#svn}
 
-`provider.kind` 为 `svn` 时必填。仓库被只读检出到项目的 `.pilot/svn/`。
+`provider.kind` 为 `svn` 时必填。仓库被检出到项目的 `.pilot/svn/`；默认只读。
 
 | 字段 | 类型 | 必填 | 默认 | 说明 |
 | --- | --- | --- | --- | --- |
@@ -170,6 +170,8 @@ GuthonPilot 有两份配置：安装级的 `pilot.json` 与每个项目的 `.pil
 | `username` | string | 否 | | SVN 账号；匿名访问时省略 |
 | `credentialRef` | string | 否 | `gpilot new` 生成 `gpilot/<项目>/svn/<账号>` | SVN 密码的引用名 |
 | `profile` | string | 否 | `default` | 路径映射：内置名称或相对项目目录的 JSON 文件。内置的 `default` 尚未校准，见 [SVN 方式拉取](/guide/pull-modes#svn) |
+| `write` | boolean | 否 | `false` | 允许在人确认后把修改提交回仓库（每个对象一次 `svn commit`）。映射未校准时仍为只读。见 [把修改提交回 SVN 仓库](/guide/pull-modes#svn-commit) |
+| `commitMessage` | string | 否 | `GuthonPilot: {id}` | 提交说明模板，`{id}` 替换为对象标识，最长 200 字符 |
 
 数据库方式的示例：
 

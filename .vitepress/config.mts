@@ -29,6 +29,7 @@ export default defineConfig({
             { text: '安装（Windows 双击 / macOS）', link: '/guide/install' },
             { text: '在 VS Code 中使用', link: '/guide/vscode' },
             { text: '在 Claude 桌面版中使用', link: '/guide/claude-desktop' },
+            { text: '浏览器网页助手（Chrome）', link: '/guide/chrome' },
             { text: '新建项目与拉取方式', link: '/guide/pull-modes' },
             { text: '五分钟上手（沙箱）', link: '/guide/quick-start' },
             { text: '接入其他客户端', link: '/guide/clients' },

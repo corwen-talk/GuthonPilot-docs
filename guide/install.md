@@ -11,6 +11,7 @@ GuthonPilot 是一个单文件程序 `gpilot`：自带运行时，**不需要安
 | `install.ps1` | Windows：PowerShell 一行命令安装（会校验数字签名） |
 | `GuthonPilot.vsix` | VS Code 扩展，见 [在 VS Code 中使用](/guide/vscode) |
 | `GuthonPilot.mcpb` | Claude 桌面版扩展，见 [在 Claude 桌面版中使用](/guide/claude-desktop) |
+| `GuthonPilot-chrome.zip` | Chrome / Edge 网页助手，见 [浏览器网页助手](/guide/chrome) |
 | `gpilot-<平台>.gz`、`manifest.json`、`SHA256SUMS.txt` | 安装脚本与 `gpilot update` 自动下载、校验用，一般不用手动下载 |
 
 ## 环境要求
